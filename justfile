@@ -14,6 +14,18 @@ default: build
 build:
     ./scripts/build.sh build
 
+# Construir solo el feed RSS de una idioma
+build-feed lang:
+    ./scripts/build.sh feed {{lang}}
+
+# Validar los feeds RSS generados
+test:
+    ./scripts/test_feed.sh
+
+# Build + validación
+ci: check-deps test build
+    @echo "Build CI completado"
+
 # Limpiar archivos generados
 clean:
     ./scripts/build.sh clean
@@ -57,11 +69,8 @@ watch:
 # Verificar que pandoc está instalado
 check-deps:
     @command -v pandoc >/dev/null 2>&1 || { echo "Error: pandoc no instalado"; exit 1; }
+    @command -v python3 >/dev/null 2>&1 || { echo "Error: python3 no instalado (lo necesita just test)"; exit 1; }
     @echo "Dependencias OK"
-
-# Build para CI (con verificación de dependencias)
-ci: check-deps build
-    @echo "Build CI completado"
 
 # Previsualizar un post específico en el navegador
 preview file: build

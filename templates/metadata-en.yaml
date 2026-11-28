@@ -1,4 +1,6 @@
-site-title: "Blog"
+site-title: "microdancing"
+site-description: "Notes on AI, tooling, and the practice of software engineering."
+site-url: "https://charly-vibes.github.io"
 lang: "en"
 footer: ""
 nav-home: "Home"

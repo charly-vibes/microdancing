@@ -27,6 +27,9 @@ jobs:
       - name: Install pandoc
         run: sudo apt-get install -y pandoc
 
+      - name: Test RSS feed
+        run: ./scripts/test_feed.sh
+
       - name: Build site
         run: just build
 

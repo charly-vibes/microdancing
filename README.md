@@ -1,6 +1,55 @@
 # microdancing
 Blog
 
+## RSS
+
+El build genera un feed RSS 2.0 por idioma, sin dependencias extra (bash + pandoc):
+
+- `public/es/rss.xml` y `public/en/rss.xml` — feed por idioma
+- `public/feed.xml` — copia del feed en español (raíz del sitio)
+
+La plantilla del feed vive en `templates/rss.xml` (canal) y `templates/rss-item.xml`
+(cada item).
+
+Configuración (en `templates/metadata-{es,en}.yaml`):
+
+| Clave | Para qué sirve |
+|-------|----------------|
+| `site-title` | título del canal |
+| `site-description` | descripción del canal |
+| `site-url` | dominio absoluto del sitio (`https://charly-vibes.github.io`) |
+
+El path base (`/microdancing`) sale de `BASE_PATH`, y `SITE_URL` como variable de
+entorno pisa el `site-url` del metadata (útil para previews):
+
+```bash
+SITE_URL=http://localhost:8000 BASE_PATH="" just build
+```
+
+Los items se generan desde el front matter de cada post (`title`, `date`), con
+`pubDate` en RFC 822 y un resumen en texto plano de las primeras ~40 palabras.
+Cada página (índice y posts) incluye el link de descubrimiento
+`<link rel="alternate" type="application/rss+xml">` y un link visible a "RSS" en
+el nav.
+
+### Contrato del feed
+
+- **Es un feed de resumen**: el `description` son las primeras ~40 palabras en
+  texto plano del post, no el contenido completo.
+- **La fecha sale del front matter**: `date: YYYY-MM-DD` es obligatorio. Un post
+  sin fecha o con una fecha imposible (por ejemplo `2026-02-30`) rompe el build
+  con un mensaje explícito, en vez de publicar un item sin `pubDate`.
+- **`site-url` tiene que apuntar al dominio real**: si renombrás el repo o
+  cambiás de hosting, actualizá `site-url` en los dos `metadata-*.yaml`.
+
+### Verificación
+
+`just test` (necesita `python3`, que valida el XML con un parser real):
+
+- XML bien formado, un item por post, links absolutos, `guid` = `link`,
+  `pubDate` en RFC 822, links de descubrimiento presentes
+- Casos límite: `&` y `<>` en títulos, tabuladores, posts sin prosa
+- Errores: posts sin fecha o con fecha inválida deben fallar con mensaje claro
 
 ---
 

@@ -13,8 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       edition:
-        description: "Ruta de la edición a enviar (por ejemplo content/newsletter/2026-12-04.md)"
-        required: true
+        description: "Ruta de la edición a enviar (por ejemplo content/newsletter/2026-12-04.md). Vacío = simular todas."
+        required: false
+        default: ""
         type: string
       publish:
         description: "Enviar de verdad a los suscriptores (dejar vacío para simular)"
@@ -33,7 +34,7 @@ concurrency:
 jobs:
   prepare:
     # Prepara y muestra el payload. Nunca envía.
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish != 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -47,13 +48,17 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           editions=()
-          for candidate in content/newsletter/*.md; do
-            [ -f "$candidate" ] || continue
-            case "$(basename "$candidate")" in
-              README.md) continue ;;
-            esac
-            editions+=("$candidate")
-          done
+          if [ -n "${{ inputs.edition }}" ]; then
+            editions=("${{ inputs.edition }}")
+          else
+            for candidate in content/newsletter/*.md; do
+              [ -f "$candidate" ] || continue
+              case "$(basename "$candidate")" in
+                README.md) continue ;;
+              esac
+              editions+=("$candidate")
+            done
+          fi
           if [ ${#editions[@]} -eq 0 ]; then
             echo "No hay ediciones todavía."
             exit 0

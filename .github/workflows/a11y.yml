@@ -15,9 +15,8 @@ permissions:
 jobs:
   pa11y:
     runs-on: ubuntu-latest
-    # Auditoría advisor: la puerta bloqueante es scripts/test_a11y.sh (que corre
-    # en deploy.yml). Si el entorno no tiene Chromium, este job avisa sin romper.
-    continue-on-error: true
+    # La auditoría es una puerta propia: si el entorno no tiene Chromium, este
+    # workflow avisa y falla, pero el deploy (deploy.yml) no depende de él.
     steps:
       - name: Checkout
         uses: actions/checkout@v4

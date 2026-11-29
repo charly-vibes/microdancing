@@ -31,11 +31,22 @@ python3 scripts/send-newsletter.py content/newsletter/2026-12-04.md --publish
 
 En GitHub Actions:
 
-- Un push que toque `content/newsletter/` solo **prepara** la edición (build +
-  simulacro) y sube el HTML como artefacto. Nunca manda.
-- El envío real se hace con **despliegue manual** del workflow `newsletter.yml`
-  (`workflow_dispatch` con `edition` y `publish=true`). El secret
-  `BUTTONDOWN_API_KEY` vive en *Settings → Secrets and variables → Actions*.
+- El job `prepare` corre siempre (push o despiegue manual) y solo arma el
+  HTML: imprime el payload y sube el artefacto, **nunca envía**.
+- El job `publish` depende de `prepare` (`needs: prepare`) y solo corre con un
+  **despliegue manual** del workflow (`workflow_dispatch` con `edition` y
+  `publish=true`). El secret `BUTTONDOWN_API_KEY` vive en *Settings → Secrets
+  and variables → Actions*.
+
+## El registro de envíos
+
+`content/newsletter/sent.json` lleva los ids ya enviados y está versionado en
+el repo: el script aborta si la edición ya está en la lista, y el job
+`publish` lo commitea después de enviar. Antes de enviar, el script también
+pregunta a Buttondown si ya existe un email con ese asunto; si esa consulta
+falla, avisa y sigue (el ledger del repo es la fuente de verdad).
+
+Para usar otro ledger en local: `NEWSLETTER_STATE_FILE=/tmp/sent.json`.
 
 ## Antes de la primera edición
 

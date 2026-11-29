@@ -8,8 +8,9 @@ Uso:
 Por defecto NO envía nada: imprime el payload que se enviaría. El envío real
 exige BUTTONDOWN_API_KEY en el entorno y el flag --publish.
 
-Evita envíos duplicados guardando los ids ya enviados en .newsletter-state.json
-(ignorado por git). Endpoint de Buttondown:
+Evita envios duplicados con un ledger versionado en el repo
+(content/newsletter/sent.json, override con NEWSLETTER_STATE_FILE) y, ademas,
+consulta a Buttondown antes de enviar. Endpoint de Buttondown:
 POST https://api.buttondown.email/v1/emails  (Authorization: Token <API_KEY>)
 """
 from __future__ import annotations
@@ -22,22 +23,10 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from newsletter import build  # noqa: E402  (import deliberado del script vecino)
+from newsletter import build, load_state, record_sent, state_file  # noqa: E402
 
 API_URL = "https://api.buttondown.email/v1/emails"
-STATE_FILE = ".newsletter-state.json"
-
-
-def load_state() -> dict:
-    if os.path.isfile(STATE_FILE):
-        with open(STATE_FILE, encoding="utf-8") as fh:
-            return json.load(fh)
-    return {"sent": []}
-
-
-def save_state(state: dict) -> None:
-    with open(STATE_FILE, "w", encoding="utf-8") as fh:
-        json.dump(state, fh, ensure_ascii=False, indent=2)
+LIST_URL = "https://api.buttondown.email/v1/emails"
 
 
 def request_body(payload: dict) -> dict:
@@ -70,6 +59,32 @@ def send(payload: dict, api_key: str) -> dict:
         raise SystemExit(f"no se pudo contactar a Buttondown: {err.reason}")
 
 
+def sent_in_buttondown(subject: str, api_key: str) -> bool | None:
+    """¿Buttondown ya tiene un email con ese asunto?
+
+    Devuelve True/False, o None si la consulta no pudo hacerse (la API no es
+    la fuente de verdad: el ledger del repo lo es).
+    """
+    request = urllib.request.Request(
+        LIST_URL,
+        method="GET",
+        headers={"Authorization": f"Token {api_key}"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            data = json.loads(response.read().decode("utf-8", "replace"))
+    except (urllib.error.HTTPError, urllib.error.URLError, json.JSONDecodeError, OSError):
+        return None
+
+    items = data.get("results", data) if isinstance(data, dict) else data
+    if not isinstance(items, list):
+        return None
+    for item in items:
+        if isinstance(item, dict) and item.get("subject") == subject:
+            return True
+    return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("edition", help="ruta del Markdown de la edición")
@@ -82,10 +97,14 @@ def main() -> int:
         raise SystemExit(f"no existe la edición: {args.edition}")
 
     payload = build(args.edition, args.out)
-    state = load_state()
+    ledger = state_file()
+    state = load_state(ledger)
 
     if payload["id"] in state.get("sent", []):
-        raise SystemExit(f"la edición {payload['id']} ya fue enviada: se aborta para no duplicar")
+        raise SystemExit(
+            f"la edición {payload['id']} ya fue enviada (ledger {ledger}): "
+            "se aborta para no duplicar"
+        )
 
     if not args.publish:
         body = request_body(payload)
@@ -99,10 +118,21 @@ def main() -> int:
     if not api_key:
         raise SystemExit("falta BUTTONDOWN_API_KEY en el entorno")
 
+    # Cinturón y tirantes: el ledger es la fuente de verdad, pero se pregunta
+    # también a Buttondown por si ya existe un email con ese asunto.
+    already = sent_in_buttondown(payload["subject"], api_key)
+    if already:
+        raise SystemExit(
+            f"Buttondown ya tiene un email con el asunto {payload['subject']!r}: "
+            "se aborta para no duplicar"
+        )
+    if already is None:
+        print("AVISO: no se pudo consultar Buttondown; solo queda el ledger local.",
+              file=sys.stderr)
+
     result = send(payload, api_key)
-    state.setdefault("sent", []).append(payload["id"])
-    save_state(state)
-    print(f"enviada: {payload['id']} ({result['status']})")
+    record_sent(payload["id"], ledger)
+    print(f"enviada: {payload['id']} ({result['status']}); ledger: {ledger}")
     return 0
 
 

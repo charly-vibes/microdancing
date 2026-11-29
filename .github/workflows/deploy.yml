@@ -33,6 +33,9 @@ jobs:
       - name: Test accessibility
         run: ./scripts/test_a11y.sh
 
+      - name: Test newsletter pipeline
+        run: ./scripts/test_newsletter.sh
+
       - name: Build site
         run: just build
 

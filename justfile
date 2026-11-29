@@ -26,8 +26,12 @@ test:
 test-a11y:
     ./scripts/test_a11y.sh
 
+# Validar el pipeline del newsletter (edición, simulación, ledger)
+test-newsletter:
+    ./scripts/test_newsletter.sh
+
 # Build + validación
-ci: check-deps test test-a11y build
+ci: check-deps test test-a11y test-newsletter build
     @echo "Build CI completado"
 
 # Limpiar archivos generados
@@ -73,7 +77,7 @@ watch:
 # Verificar que pandoc está instalado
 check-deps:
     @command -v pandoc >/dev/null 2>&1 || { echo "Error: pandoc no instalado"; exit 1; }
-    @command -v python3 >/dev/null 2>&1 || { echo "Error: python3 no instalado (lo necesita just test)"; exit 1; }
+    @command -v python3 >/dev/null 2>&1 || { echo "Error: python3 no instalado (lo necesitan el build y los tests)"; exit 1; }
     @echo "Dependencias OK"
 
 # Previsualizar un post específico en el navegador

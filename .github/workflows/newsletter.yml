@@ -34,7 +34,9 @@ concurrency:
 jobs:
   prepare:
     # Prepara y muestra el payload. Nunca envía.
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish != 'true')
+    # Corre siempre (push o dispatch) para que el envíoManual vea el preview
+    # del MISMO run que va a enviar.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -44,6 +46,8 @@ jobs:
         run: sudo apt-get install -y pandoc
 
       - name: Build every edition (dry run)
+        env:
+          NEWSLETTER_STATE_FILE: content/newsletter/sent.json
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -76,6 +80,9 @@ jobs:
   publish:
     # Envío explícito: hace falta despachar el workflow con edition + publish=true.
     if: github.event_name == 'workflow_dispatch' && inputs.publish == 'true'
+    needs: prepare
+    permissions:
+      contents: write   # para commitear el ledger de ediciones enviadas
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -87,11 +94,21 @@ jobs:
       - name: Send edition
         env:
           BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
+          NEWSLETTER_STATE_FILE: content/newsletter/sent.json
         run: |
           set -euo pipefail
           test -n "$BUTTONDOWN_API_KEY" || { echo "Falta el secret BUTTONDOWN_API_KEY"; exit 1; }
           python3 scripts/send-newsletter.py "${{ inputs.edition }}" --out dist/newsletter --publish
 
-      - name: Save send state
-        if: always()
-        run: cat .newsletter-state.json 2>/dev/null || true
+      - name: Registrar la edición enviada (ledger durable)
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/newsletter/sent.json
+          if git diff --staged --quiet; then
+            echo "No hay cambios en el ledger."
+            exit 0
+          fi
+          git commit -m "chore(newsletter): registrar edición enviada"
+          git push

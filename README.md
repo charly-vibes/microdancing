@@ -3,7 +3,7 @@ Blog
 
 ## RSS
 
-El build genera un feed RSS 2.0 por idioma, sin dependencias extra (bash + pandoc):
+El build genera un feed RSS 2.0 por idioma, sin dependencias extra (bash + pandoc + python3):
 
 - `public/es/rss.xml` y `public/en/rss.xml` — feed por idioma
 - `public/feed.xml` — copia del feed en español (raíz del sitio)
@@ -80,11 +80,20 @@ La tabla de contraste vive en `templates/assets/style.css`: `--accent` se usa
 dentro de las tarjetas y los enlaces sobre el fondo de página usan `--fg`,
 porque el acento no alcanza 4.5:1 contra el azul.
 
-### Lo que falta (manual)
+### Qué no cubre la puerta
 
-Nada de lo anterior reemplaza una pasada con navegador real y lector de
-pantalla. Pendiente: Lighthouse/axe en navegador, recorrido con teclado y
-escucha de un post con NVDA o VoiceOver (`microdancing-a82`).
+- El job de pa11y/axe corre contra un build servido en la raíz (`BASE_PATH=""`),
+  no contra las URLs de producción bajo `/microdancing`: las reglas
+  estructurales no dependen del path, pero las URLs desplegadas no se auditan.
+- Nada de esto reemplaza la prueba con lector de pantalla: Lighthouse/axe en
+  navegador real, recorrido con teclado y escuchar un post con NVDA o VoiceOver
+  siguen pendientes (`microdancing-a82`).
+
+### El build es atómico
+
+`scripts/build.sh` construye en `public.tmp/` y solo cambia por `public/` si
+todo salió bien: un build fallido no deja el sitio a medias ni conserva HTML de
+posts que ya no existen.
 
 ---
 
@@ -104,14 +113,23 @@ python3 scripts/send-newsletter.py content/newsletter/2026-12-04.md            #
 python3 scripts/send-newsletter.py content/newsletter/2026-12-04.md --publish   # enviar
 ```
 
-En GitHub Actions, un push que toque `content/newsletter/` solo prepara la
-edición y sube el HTML como artefacto. El envío real es un **despliegue manual**
-del workflow `newsletter.yml` (`workflow_dispatch` con `edition` y
-`publish=true`). El secret `BUTTONDOWN_API_KEY` vive en *Settings → Secrets and
-variables → Actions*.
+En GitHub Actions, el job `prepare` corre siempre (push o dispatch) y muestra
+el payload **sin enviar**; el job `publish` depende de él (`needs: prepare`),
+así que el preview y el envío salen del mismo run. El envío real es un
+**despliegue manual** del workflow `newsletter.yml` (`workflow_dispatch` con
+`edition` y `publish=true`). El secret `BUTTONDOWN_API_KEY` vive en *Settings →
+Secrets and variables → Actions*.
 
-Los ids ya enviados quedan en `.newsletter-state.json` (ignorado por git): una
-edición no se puede mandar dos veces.
+### No se puede mandar dos veces
+
+El registro de envíos es un archivo **versionado en el repo**:
+`content/newsletter/sent.json`. El script aborta si la edición ya está ahí, y
+el job `publish` lo commitea después de enviar (por eso el job necesita
+`contents: write`). Como cinturón y tirantes, antes de enviar también se
+pregunta a Buttondown si ya existe un email con ese asunto; si esa consulta
+falla, se avisa y se sigue (la fuente de verdad es el ledger del repo).
+Para trabajar localmente con otro ledger:
+`NEWSLETTER_STATE_FILE=/tmp/sent.json scripts/send-newsletter.py ...`.
 
 Pendiente de configurar la cuenta, el dominio de envío (SPF/DKIM/DMARC) y el
 enlace de baja (`microdancing-5yk`).

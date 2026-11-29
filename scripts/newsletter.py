@@ -10,11 +10,49 @@ Front matter de la edición:
 from __future__ import annotations
 
 import datetime as dt
+import json
 import os
 import re
 import subprocess
 
 FRONT_MATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.S)
+
+# Ledger de ediciones enviadas. Vive en el repo (versionado) para que la
+# proteccion contra duplicados sobreviva a los runners efimeros de CI.
+DEFAULT_STATE_FILE = "content/newsletter/sent.json"
+
+
+def state_file() -> str:
+    """Ruta del ledger: variable de entorno o la versionada en el repo."""
+    return os.environ.get("NEWSLETTER_STATE_FILE") or DEFAULT_STATE_FILE
+
+
+def load_state(path: str | None = None) -> dict:
+    path = path or state_file()
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, json.JSONDecodeError):
+            return {"sent": []}
+        if isinstance(data, dict) and isinstance(data.get("sent"), list):
+            return data
+    return {"sent": []}
+
+
+def record_sent(edition: str, path: str | None = None) -> None:
+    """Añade una edición al ledger y lo escribe (idempotente)."""
+    path = path or state_file()
+    state = load_state(path)
+    sent = state.setdefault("sent", [])
+    if edition not in sent:
+        sent.append(edition)
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(state, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
 
 
 def parse_front_matter(text: str) -> tuple[dict[str, str], str]:
@@ -80,12 +118,6 @@ def build(path: str, out_dir: str) -> dict:
         "html_path": html_path,
     }
     with open(os.path.join(out_dir, f"{ident}.json"), "w", encoding="utf-8") as fh:
-        json_dump(payload, fh)
+        json.dump(payload, fh, ensure_ascii=False, indent=2)
 
     return payload
-
-
-def json_dump(payload: dict, fh) -> None:
-    import json
-
-    json.dump(payload, fh, ensure_ascii=False, indent=2)

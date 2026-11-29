@@ -162,10 +162,35 @@ for page in html_pages():
                   f"{rel}: enlace de sección sin aria-label: {link}")
 
 # --- 9. Marcadores de sección con texto para lectores de pantalla ------------
+def marker_bodies(html):
+    """Devuelve el HTML completo de cada <span class="progress-marker">..</span>."""
+    bodies = []
+    # pandoc reordena los atributos: el id puede ir antes de la clase.
+    for match in re.finditer(r'<span[^>]*class="progress-marker"[^>]*>', html):
+        pos = match.start()
+        depth = 0
+        i = pos
+        while i < len(html):
+            next_open = html.find("<span", i)
+            next_close = html.find("</span>", i)
+            if next_close == -1:
+                break
+            if next_open != -1 and next_open < next_close:
+                depth += 1
+                i = next_open + len("<span")
+                continue
+            depth -= 1
+            i = next_close + len("</span>")
+            if depth == 0:
+                bodies.append(html[pos:i])
+                break
+    return bodies
+
+
 for page in html_pages():
     html = read(page)
     rel = os.path.relpath(page, public)
-    for marker in re.findall(r'<span class="progress-marker"[^>]*>(.*?)</span>\s*</span>', html, re.S):
+    for marker in marker_bodies(html):
         check("visually-hidden" in marker,
               f"{rel}: el marcador de sección no ofrece texto alternativo")
 
@@ -225,4 +250,42 @@ if errors:
     sys.exit(1)
 
 print("✓ Accesibilidad estática correcta")
+PY
+
+# --- 12. El extracto no pierde la prosa que comparte línea con un marcador ---
+FIX="${OUT}/fixture"
+mkdir -p "${FIX}/content/es"
+cat > "${FIX}/content/es/2026-01-01-fixture.md" <<'EOF'
+---
+title: "Fixture"
+date: 2026-01-01
+---
+
+<span class="progress-marker" id="s1"><span class="visually-hidden">Sección 1 de 1</span><span aria-hidden="true">⸻ 1/1 ⸻</span></span> Texto pegado al marcador.
+EOF
+
+CONTENT_DIR="${FIX}/content" OUTPUT_DIR="${FIX}/out" ./scripts/build.sh build > "${OUT}/fixture.log"
+
+python3 - "${FIX}/out" <<'PY'
+import os
+import re
+import sys
+
+out = sys.argv[1]
+index = os.path.join(out, "es", "index.html")
+if not os.path.isfile(index):
+    raise SystemExit(f"✗ no se generó el índice del fixture: {index}")
+
+with open(index, encoding="utf-8") as fh:
+    html = fh.read()
+
+summaries = re.findall(r'<p class="summary">(.*?)</p>', html, re.S)
+if not summaries:
+    raise SystemExit("✗ el fixture no produjo ningún extracto")
+
+summary = summaries[0]
+if "Texto pegado al marcador" not in summary:
+    raise SystemExit(f"✗ el extracto perdió la prosa junto al marcador: {summary!r}")
+
+print("✓ El extracto conserva la prosa que comparte línea con un marcador")
 PY

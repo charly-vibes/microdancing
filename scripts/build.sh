@@ -5,6 +5,7 @@ CONTENT_DIR="${CONTENT_DIR:-content/posts}"
 OUTPUT_DIR="${OUTPUT_DIR:-public}"
 TEMPLATE_DIR="${TEMPLATE_DIR:-templates}"
 BASE_PATH="${BASE_PATH-/microdancing}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SITE_URL="${SITE_URL-}"
 LANGUAGES=("es" "en")
 
@@ -114,49 +115,12 @@ build_timestamp() {
 }
 
 # Resumen en texto plano de un post: primeras N palabras de prosa real.
-# Descarta el front matter, la navegación de secciones y los marcadores de
-# progreso (no son prosa), el H1 que repite el título, y limpia los artefactos
-# de Markdown (enlaces, notas al pie, énfasis). Añade "…" solo si trunca.
+# El filtrado (navegación de secciones, marcadores de progreso, H1 del título)
+# vive en scripts/post_summary.py, que quita ELEMENTOS y no líneas: el texto
+# que comparte línea con un marcador se conserva.
 post_summary() {
     local post="$1" words="${2:-40}" title="${3-}"
-    local body
-    body=$(awk '
-        NR == 1 && $0 ~ /^---[[:space:]]*$/ { fm = 1; next }
-        fm == 1 { if ($0 ~ /^---[[:space:]]*$/) fm = 2; next }
-        fm == 2 && $0 ~ /^[[:space:]]*$/ { next }
-        # La navegación de secciones y los marcadores de progreso no son prosa.
-        /<nav[^>]*progress-nav/ { next }
-        /<span[^>]*progress-marker/ { next }
-        { print }
-    ' "$post" | awk -v title="$title" '
-        BEGIN { done = 0 }
-        !done && /^#[[:space:]]/ {
-            done = 1
-            h = $0
-            sub(/^#[[:space:]]+/, "", h)
-            if (title == "" || h == title) next
-        }
-        { print }
-    ')
-
-    printf '%s\n' "$body" \
-        | pandoc -f markdown -t plain --wrap=none 2>/dev/null \
-        | tr '\n\t' '  ' \
-        | tr -s ' ' \
-        | sed -e 's/\[\^[^]]*\]//g' -e 's/\[[0-9]\{1,\}\]//g' \
-        | awk -v max="$words" '{
-            n = split($0, w, " ")
-            total = 0
-            for (i = 1; i <= n; i++) if (w[i] != "") total++
-            out = ""; c = 0
-            for (i = 1; i <= n && c < max; i++) {
-                if (w[i] == "") continue
-                out = out (c ? " " : "") w[i]
-                c++
-            }
-            if (total > max) out = out "…"
-            print out
-        }'
+    python3 "${SCRIPT_DIR}/post_summary.py" "$post" "$words" "$title"
 }
 
 build_post() {
@@ -372,9 +336,23 @@ clean() {
     echo "Cleaned ${OUTPUT_DIR}"
 }
 
+build_cleanup() {
+    # Si el build no llegó al swap, el directorio temporal se borra.
+    if [ -n "${BUILD_TMP_DIR:-}" ] && [ -d "${BUILD_TMP_DIR}" ]; then
+        rm -rf "${BUILD_TMP_DIR}"
+    fi
+}
+
 build_all() {
-    # Empieza de cero: si no, la salida arrastra posts borrados o renombrados.
-    clean
+    # Build atómico: se construye en un directorio temporal y se cambia por el
+    # final solo si todo salió bien. Así un build fallido no deja el sitio a
+    # medias ni conserva HTML de posts que ya no existen.
+    local final_dir="${OUTPUT_DIR}"
+    local tmp_dir="${OUTPUT_DIR}.tmp"
+    rm -rf "$tmp_dir"
+    BUILD_TMP_DIR="${tmp_dir}"
+    trap build_cleanup EXIT
+    OUTPUT_DIR="${tmp_dir}"
     mkdir -p "${OUTPUT_DIR}"
 
     for lang in "${LANGUAGES[@]}"; do
@@ -401,6 +379,13 @@ build_all() {
     copy_assets
     build_redirect
     echo "Build complete!"
+
+    # Swap atómico: el directorio final pasa a ser el que acabamos de construir.
+    OUTPUT_DIR="${final_dir}"
+    rm -rf "${final_dir}"
+    mv "${tmp_dir}" "${final_dir}"
+    BUILD_TMP_DIR=""
+    trap - EXIT
 }
 
 case "${1:-build}" in

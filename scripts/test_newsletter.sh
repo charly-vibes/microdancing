@@ -29,14 +29,14 @@ python3 scripts/build-newsletter.py "$EDITION" --out "${OUT}/dist" > /dev/null \
     || fail "build-newsletter.py falló"
 [ -f "${OUT}/dist/2026-12-04.html" ] || fail "no se generó el HTML de la edición"
 [ -f "${OUT}/dist/2026-12-04.json" ] || fail "no se generó el JSON de la edición"
-rg -q "<strong>ejemplo</strong>" "${OUT}/dist/2026-12-04.html" \
+grep -q "<strong>ejemplo</strong>" "${OUT}/dist/2026-12-04.html" \
     || fail "el Markdown no se convirtió a HTML"
 ok "build de la edición"
 
 # --- 2. Modo simulación: no envía y no escribe el ledger --------------------
 LEDGER="${OUT}/sent.json"
 NEWSLETTER_STATE_FILE="$LEDGER" python3 scripts/send-newsletter.py "$EDITION" --out "${OUT}/dist" \
-    | rg -q "SIMULACRO" || fail "el modo simulación no se announces"
+    | grep -q "SIMULACRO" || fail "el modo simulación no se announces"
 [ ! -f "$LEDGER" ] || fail "el modo simulación no debe escribir el ledger"
 ok "modo simulación no envía ni escribe el ledger"
 
@@ -45,7 +45,7 @@ if NEWSLETTER_STATE_FILE="$LEDGER" python3 scripts/send-newsletter.py "$EDITION"
         > "${OUT}/publish.log" 2>&1; then
     fail "el envío sin BUTTONDOWN_API_KEY debería fallar"
 fi
-rg -q "BUTTONDOWN_API_KEY" "${OUT}/publish.log" || fail "el error no menciona BUTTONDOWN_API_KEY"
+grep -q "BUTTONDOWN_API_KEY" "${OUT}/publish.log" || fail "el error no menciona BUTTONDOWN_API_KEY"
 ok "el envío sin secret falla con mensaje explícito"
 
 # --- 4. El ledger bloquea el reenvío ----------------------------------------
@@ -54,7 +54,7 @@ if NEWSLETTER_STATE_FILE="$LEDGER" python3 scripts/send-newsletter.py "$EDITION"
         > "${OUT}/dup.log" 2>&1; then
     fail "una edición ya enviada no debería volver a enviarse"
 fi
-rg -q "ya fue enviada" "${OUT}/dup.log" || fail "el error no menciona el reenvío"
+grep -q "ya fue enviada" "${OUT}/dup.log" || fail "el error no menciona el reenvío"
 ok "el ledger bloquea el reenvío de una edición ya enviada"
 
 # --- 5. El ledger es durable (archivo versionable) ---------------------------

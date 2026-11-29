@@ -238,11 +238,11 @@ footer {
 .progress-marker {
     display: block;
     text-align: center;
+    /* --muted sin opacidad: con opacity el contraste queda por debajo de 4.5:1. */
     color: var(--muted);
     font-size: 0.85rem;
     letter-spacing: 0.3em;
     margin: 2.5rem 0;
-    opacity: 0.6;
 }
 
 .progress-nav {

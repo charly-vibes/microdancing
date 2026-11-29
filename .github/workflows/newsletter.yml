@@ -46,7 +46,14 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          editions=(content/newsletter/*.md)
+          editions=()
+          for candidate in content/newsletter/*.md; do
+            [ -f "$candidate" ] || continue
+            case "$(basename "$candidate")" in
+              README.md) continue ;;
+            esac
+            editions+=("$candidate")
+          done
           if [ ${#editions[@]} -eq 0 ]; then
             echo "No hay ediciones todavía."
             exit 0

@@ -3,34 +3,41 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{site-description}}">
     <title>{{site-title}}</title>
     <link rel="stylesheet" href="../assets/style.css">
     <link rel="icon" href="../assets/favicon.ico">
     <link rel="alternate" type="application/rss+xml" title="{{lang}}" href="{{base-path}}/{{lang}}/rss.xml">
 </head>
 <body>
+    <a class="skip-link" href="#main">{{skip-link}}</a>
     <div class="container">
         <header class="site-header">
-            <div class="logo"><a id="site-title" href="{{base-path}}/">microdancing</a></div>
-            <nav>
+            <div class="logo">
+                <a id="site-title" href="{{base-path}}/{{lang}}/">microdancing</a>
+                <span id="site-tagline" class="tagline" lang="es" aria-hidden="true"></span>
+            </div>
+            <nav aria-label="{{nav-label}}">
                 <a href="{{base-path}}/{{lang}}/">{{nav-home}}</a>
-                <a href="{{base-path}}/es/" lang="es">ES</a>
-                <a href="{{base-path}}/en/" lang="en">EN</a>
+                <a href="{{base-path}}/es/" lang="es" hreflang="es"{{cur-es}}>ES</a>
+                <a href="{{base-path}}/en/" lang="en" hreflang="en"{{cur-en}}>EN</a>
                 <a href="{{base-path}}/{{lang}}/rss.xml" class="feed-link">RSS</a>
             </nav>
         </header>
-        <main>
+        <main id="main" tabindex="-1">
+            <h1 class="visually-hidden">{{site-title}}</h1>
             <ul class="posts">
                 {{posts}}
             </ul>
         </main>
         <footer>
-            <p>Generated with a script.</p>
+            <p>{{footer}}</p>
         </footer>
     </div>
     <script>
+        // El lema es decorativo: el enlace del logo conserva un nombre estable.
         const titles = ["Haciendo lo que más me gusta", "No esperes nada de mí, no esperes nada de mí"];
-        document.getElementById("site-title").textContent = titles[Math.floor(Math.random() * titles.length)];
+        document.getElementById("site-tagline").textContent = titles[Math.floor(Math.random() * titles.length)];
     </script>
 </body>
 </html>

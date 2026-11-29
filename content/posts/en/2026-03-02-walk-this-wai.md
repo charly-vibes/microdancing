@@ -6,8 +6,6 @@ translations:
   es: /es/posts/walk-this-wai.html
 ---
 
-# Walk this WAI
-
 There is something in the act of programming that doesn't quite click. I've been saying it [for years](https://youtu.be/ioeMeQNEgL8?si=4b66Jm53aEtlQMfr&t=99): hands are a bureaucracy of flesh that arrives late to what the head already solved three blocks ago. Without formal training, software appears as an alien labyrinth, without blueprints. But that same ignorance ends up being a machete; it allows for questioning every gesture of the ritual and seeking, out of pure survival instinct, the path of least effort. The goal was always to find a direct resonance between thought and result, without code acting as interference.
 
 Today, the machine writes in an afternoon what used to cost months of sweat. The cost of production is zero, but the systems being produced are no better for it. The problem has shifted. Syntax no longer matters when the token tap is wide open; the risk is that volume blinds us and we lose our way. The only thing that really matters is intentionality.

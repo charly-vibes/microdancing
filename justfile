@@ -22,8 +22,12 @@ build-feed lang:
 test:
     ./scripts/test_feed.sh
 
+# Validar la accesibilidad estática del sitio generado
+test-a11y:
+    ./scripts/test_a11y.sh
+
 # Build + validación
-ci: check-deps test build
+ci: check-deps test test-a11y build
     @echo "Build CI completado"
 
 # Limpiar archivos generados

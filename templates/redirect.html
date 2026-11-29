@@ -1,13 +1,31 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta http-equiv="refresh" content="0; url={{base-path}}/es/">
-    <link rel="canonical" href="{{base-path}}/es/">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="microdancing: notas sobre IA, herramientas y práctica de la ingeniería de software.">
+    <title>microdancing</title>
+    <link rel="stylesheet" href="{{base-path}}/assets/style.css">
+    <link rel="icon" href="{{base-path}}/assets/favicon.ico">
     <link rel="alternate" type="application/rss+xml" title="es" href="{{base-path}}/es/rss.xml">
-    <title>Redirecting...</title>
+    <link rel="alternate" type="application/rss+xml" title="en" href="{{base-path}}/en/rss.xml">
 </head>
 <body>
-    <p>Redirecting to <a href="{{base-path}}/es/">Spanish version</a>...</p>
+    <div class="container">
+        <main id="main" tabindex="-1">
+            <h1>microdancing</h1>
+            <p><span lang="es">Elegí un idioma</span> / <span lang="en">Choose a language</span></p>
+            <ul class="lang-choice">
+                <li><a href="{{base-path}}/es/" lang="es" hreflang="es">Español</a></li>
+                <li><a href="{{base-path}}/en/" lang="en" hreflang="en">English</a></li>
+            </ul>
+        </main>
+    </div>
+    <script>
+        // Redirige según el idioma del navegador; los enlaces quedan para
+        // quien no tiene JavaScript o navega con lector de pantalla.
+        var lang = (navigator.language || 'en').toLowerCase();
+        location.replace('{{base-path}}/' + (lang.indexOf('es') === 0 ? 'es' : 'en') + '/');
+    </script>
 </body>
 </html>

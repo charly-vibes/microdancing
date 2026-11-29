@@ -30,6 +30,9 @@ jobs:
       - name: Test RSS feed
         run: ./scripts/test_feed.sh
 
+      - name: Test accessibility
+        run: ./scripts/test_a11y.sh
+
       - name: Build site
         run: just build
 

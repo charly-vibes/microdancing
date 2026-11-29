@@ -1,0 +1,18 @@
+{
+  "defaults": {
+    "standard": "WCAG2AA",
+    "runners": ["axe"],
+    "timeout": 60000,
+    "chromeLaunchConfig": {
+      "args": ["--no-sandbox", "--disable-dev-shm-usage"]
+    }
+  },
+  "urls": [
+    "http://localhost:8000/",
+    "http://localhost:8000/es/",
+    "http://localhost:8000/en/",
+    "http://localhost:8000/es/posts/walk-this-wai.html",
+    "http://localhost:8000/es/posts/resonant-coding.html",
+    "http://localhost:8000/en/posts/walk-this-wai.html"
+  ]
+}

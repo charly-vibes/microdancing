@@ -6,8 +6,6 @@ translations:
   en: /en/posts/walk-this-wai.html
 ---
 
-# Walk this WAI
-
 Hay algo en el acto de programar que no termina de cerrar. Lo vengo diciendo [hace años](https://youtu.be/ioeMeQNEgL8?si=4b66Jm53aEtlQMfr&t=99): las manos son una burocracia de carne que llega tarde a lo que la cabeza ya resolvió tres cuadras antes. Sin formación formal, el software se presenta como un laberinto ajeno, sin planos. Pero esa misma ignorancia termina siendo un machete; permite cuestionar cada gesto del ritual y buscar, por puro instinto de supervivencia, el camino del menor esfuerzo. La meta siempre fue encontrar una sintonía directa entre el pensamiento y el resultado, sin que el código sea una interferencia.
 
 La máquina escribe hoy en una tarde lo que antes costaba meses de transpiración. El costo de producción es cero, pero los sistemas que se producen no son mejores. El problema cambió de lugar. La sintaxis ya no importa cuando el grifo de tokens está abierto; el riesgo es que el volumen nos tape la vista y perdamos el norte. Lo único que realmente importa es la intencionalidad.

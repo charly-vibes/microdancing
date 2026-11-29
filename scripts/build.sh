@@ -17,6 +17,16 @@ yaml_get() {
         || true
 }
 
+# Escapa texto para un atributo HTML (además de & < >, escapa las comillas).
+html_attr_escape() {
+    local s="$1"
+    s="${s//&/\&amp;}"
+    s="${s//</\&lt;}"
+    s="${s//>/\&gt;}"
+    s="${s//\"/\&quot;}"
+    printf '%s' "$s"
+}
+
 # Escapa texto para contenido XML.
 # Ojo: en bash 5.2+ el & de un reemplazo significa "el texto que coincidió",
 # así que el & literal va escapado como \&.
@@ -103,23 +113,49 @@ build_timestamp() {
     LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000"
 }
 
-# Resumen en texto plano de un post: primeras N palabras del cuerpo.
-# Si el post arranca con un H1 igual al título, ese H1 no cuenta como resumen.
+# Resumen en texto plano de un post: primeras N palabras de prosa real.
+# Descarta el front matter, la navegación de secciones y los marcadores de
+# progreso (no son prosa), el H1 que repite el título, y limpia los artefactos
+# de Markdown (enlaces, notas al pie, énfasis). Añade "…" solo si trunca.
 post_summary() {
     local post="$1" words="${2:-40}" title="${3-}"
-    pandoc "$post" -t plain --wrap=none 2>/dev/null \
+    local body
+    body=$(awk '
+        NR == 1 && $0 ~ /^---[[:space:]]*$/ { fm = 1; next }
+        fm == 1 { if ($0 ~ /^---[[:space:]]*$/) fm = 2; next }
+        fm == 2 && $0 ~ /^[[:space:]]*$/ { next }
+        # La navegación de secciones y los marcadores de progreso no son prosa.
+        /<nav[^>]*progress-nav/ { next }
+        /<span[^>]*progress-marker/ { next }
+        { print }
+    ' "$post" | awk -v title="$title" '
+        BEGIN { done = 0 }
+        !done && /^#[[:space:]]/ {
+            done = 1
+            h = $0
+            sub(/^#[[:space:]]+/, "", h)
+            if (title == "" || h == title) next
+        }
+        { print }
+    ')
+
+    printf '%s\n' "$body" \
+        | pandoc -f markdown -t plain --wrap=none 2>/dev/null \
         | tr '\n\t' '  ' \
         | tr -s ' ' \
-        | awk -v title="$title" -v max="$words" '{
-            s = $0
-            if (title != "" && index(s, title) == 1) s = substr(s, length(title) + 1)
-            n = split(s, w, " ")
-            c = 0
+        | sed -e 's/\[\^[^]]*\]//g' -e 's/\[[0-9]\{1,\}\]//g' \
+        | awk -v max="$words" '{
+            n = split($0, w, " ")
+            total = 0
+            for (i = 1; i <= n; i++) if (w[i] != "") total++
+            out = ""; c = 0
             for (i = 1; i <= n && c < max; i++) {
                 if (w[i] == "") continue
-                printf "%s%s", (c ? " " : ""), w[i]
+                out = out (c ? " " : "") w[i]
                 c++
             }
+            if (total > max) out = out "…"
+            print out
         }'
 }
 
@@ -133,11 +169,24 @@ build_post() {
 
     mkdir -p "${OUTPUT_DIR}/${lang}/posts"
 
+    local title summary
+    title=$(yaml_get "$input_file" "title")
+    [ -n "$title" ] || title=$(grep -m1 '^# ' "$input_file" | sed 's/^# //' || true)
+    summary=$(post_summary "$input_file" 40 "$title")
+    [ -n "$summary" ] || summary="$title"
+
+    local cur_es="" cur_en=""
+    [ "$lang" = "es" ] && cur_es=' aria-current="page"'
+    [ "$lang" = "en" ] && cur_en=' aria-current="page"'
+
     pandoc "$input_file" \
         --standalone \
         --template="${TEMPLATE_DIR}/post.html" \
         --metadata-file="${TEMPLATE_DIR}/metadata-${lang}.yaml" \
         -V base-path="$BASE_PATH" \
+        -V "page-description=$(html_attr_escape "$summary")" \
+        -V "cur-es=${cur_es}" \
+        -V "cur-en=${cur_en}" \
         -o "$output_file"
 
     echo "Built: $output_file"
@@ -180,20 +229,32 @@ build_index() {
         summary="${summary//</\&lt;}"
         summary="${summary//>/\&gt;}"
 
-        posts_html+="<li class=\"post-card\"><a href=\"posts/${filename}.html\">"
-        posts_html+="<h2>${title}</h2>"
-        [ -n "$date" ] && posts_html+="<p class=\"date\">${date}</p>"
-        posts_html+="<p>${summary}...</p>"
-        posts_html+="</a></li>
+        # Solo el título es el enlace: el resto de la tarjeta es contexto.
+        posts_html+="<li class=\"post-card\">"
+        posts_html+="<h2><a href=\"posts/${filename}.html\">${title}</a></h2>"
+        [ -n "$date" ] && posts_html+="<p class=\"date\"><time datetime=\"${date}\">${date}</time></p>"
+        [ -n "$summary" ] && posts_html+="<p class=\"summary\">${summary}</p>"
+        posts_html+="</li>
 "
     done
 
     # Load nav labels from metadata
-    local nav_home site_title
+    local nav_home site_title site_description nav_label skip_link footer
     nav_home=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "nav-home")
     site_title=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "site-title")
+    site_description=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "site-description")
+    nav_label=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "nav-label")
+    skip_link=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "skip-link")
+    footer=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "footer")
     [ -n "$nav_home" ] || nav_home="Home"
     [ -n "$site_title" ] || site_title="microdancing"
+    [ -n "$site_description" ] || site_description="microdancing"
+    [ -n "$nav_label" ] || nav_label="Main"
+    [ -n "$skip_link" ] || skip_link="Skip to main content"
+
+    local cur_es="" cur_en=""
+    [ "$lang" = "es" ] && cur_es=' aria-current="page"'
+    [ "$lang" = "en" ] && cur_en=' aria-current="page"'
 
     mkdir -p "${OUTPUT_DIR}/${lang}"
     render_template "${TEMPLATE_DIR}/index.html" \
@@ -201,6 +262,12 @@ build_index() {
         "lang=${lang}" \
         "nav-home=${nav_home}" \
         "site-title=${site_title}" \
+        "site-description=$(html_attr_escape "$site_description")" \
+        "nav-label=$(html_attr_escape "$nav_label")" \
+        "skip-link=$(html_attr_escape "$skip_link")" \
+        "footer=$(html_attr_escape "$footer")" \
+        "cur-es=${cur_es}" \
+        "cur-en=${cur_en}" \
         "base-path=${BASE_PATH}" \
         > "${OUTPUT_DIR}/${lang}/index.html"
 
@@ -306,6 +373,8 @@ clean() {
 }
 
 build_all() {
+    # Empieza de cero: si no, la salida arrastra posts borrados o renombrados.
+    clean
     mkdir -p "${OUTPUT_DIR}"
 
     for lang in "${LANGUAGES[@]}"; do

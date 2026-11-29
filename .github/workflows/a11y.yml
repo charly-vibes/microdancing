@@ -1,0 +1,50 @@
+name: Accessibility audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Auditorsía semanal (los lunes a las 06:17 UTC).
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  pa11y:
+    runs-on: ubuntu-latest
+    # Auditoría advisor: la puerta bloqueante es scripts/test_a11y.sh (que corre
+    # en deploy.yml). Si el entorno no tiene Chromium, este job avisa sin romper.
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pandoc
+        run: sudo apt-get install -y pandoc
+
+      - name: Build site
+        run: BASE_PATH="" ./scripts/build.sh build
+
+      - name: Install pa11y-ci
+        run: npm install -g pa11y-ci
+
+      - name: Serve site
+        run: |
+          python3 -m http.server 8000 --directory public &
+          echo $! > /tmp/server.pid
+          sleep 2
+
+      - name: Audit with pa11y (axe)
+        run: pa11y-ci --config .pa11yci.json
+
+      - name: Stop server
+        if: always()
+        run: kill "$(cat /tmp/server.pid)" 2>/dev/null || true

@@ -1,6 +1,10 @@
 # Build output
 public/
 
+# Newsletter: ediciones construidas y registro de envíos
+dist/
+.newsletter-state.json
+
 # Archivo privado de personalidad (no publicar)
 .agents/personalidad.md
 

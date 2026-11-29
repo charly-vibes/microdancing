@@ -1,7 +1,9 @@
 :root {
     --bg: #82B1FF;
     --fg: #2D1B14;
-    --accent: #E91E63;
+    /* Contraste AA (>=4.5:1) sobre --card-bg; sobre el fondo de página los
+       enlaces usan --fg, no --accent. */
+    --accent: #9C0F4E;
     --muted: #6b5d58;
     --highlight: #FFC107;
     --natural-green: #2E7D32;
@@ -15,7 +17,7 @@
     :root {
         --bg: #2C2A4A;
         --fg: #EAE1DF;
-        --accent: #FF007F;
+        --accent: #FF5FA8;
         --muted: #B392AC;
         --card-bg: #1e1c32;
     }
@@ -42,12 +44,54 @@ body {
 
 a {
     color: var(--accent);
-    text-decoration: none;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
     font-weight: 500;
 }
 
 a:hover {
+    text-decoration-thickness: 3px;
+}
+
+/* Foco visible: sin esto los usuarios de teclado pierden la posición. */
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+    outline: 3px solid var(--fg);
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+
+/* Enlace al contenido principal (WCAG 2.4.1). */
+.skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 2000;
+    background: var(--card-bg);
+    color: var(--fg);
+    padding: 0.75rem 1rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
     text-decoration: underline;
+}
+
+.skip-link:focus {
+    top: 1rem;
+}
+
+/* Texto solo para lectores de pantalla. */
+.visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 header.site-header {
@@ -66,6 +110,22 @@ header.site-header .logo a {
 
 header.site-header nav a {
     margin-left: 1.5rem;
+    /* Sobre el fondo de página el acento no alcanza 4.5:1: se usa el color de texto. */
+    color: var(--fg);
+    padding: 0.25rem 0;
+}
+
+header.site-header nav a[aria-current="page"] {
+    font-weight: 700;
+    text-decoration-thickness: 3px;
+}
+
+header.site-header .tagline {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--fg);
+    opacity: 0.85;
 }
 
 
@@ -160,11 +220,16 @@ article blockquote {
     color: var(--muted);
 }
 
+.post-card .summary {
+    margin-bottom: 0;
+}
+
 footer {
     margin-top: 4rem;
     padding-top: 2rem;
     border-top: 1px solid var(--muted);
-    color: var(--muted);
+    /* --muted no alcanza 4.5:1 sobre el fondo de página. */
+    color: var(--fg);
     font-size: 0.9rem;
     text-align: center;
 }
@@ -189,14 +254,36 @@ footer {
 }
 
 .progress-nav a {
-    color: var(--muted);
-    text-decoration: none;
-    opacity: 0.5;
+    /* Contraste AA sobre el fondo de página: no se usa --muted. */
+    color: var(--fg);
+    text-decoration: underline;
+    opacity: 0.75;
     transition: opacity 0.2s;
+    min-width: 2rem;
+    min-height: 2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .progress-nav a:hover {
     opacity: 1;
+}
+
+/* Página raíz: selector de idioma. */
+.lang-choice {
+    list-style: none;
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.lang-choice a {
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--fg);
+    border-radius: var(--border-radius);
+    color: var(--fg);
 }
 
 /* Floating progress indicator */
@@ -262,4 +349,16 @@ footer {
 /* Make footnote refs more clickable */
 .footnote-ref {
     cursor: pointer;
+}
+
+/* Animación bajo control del usuario (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

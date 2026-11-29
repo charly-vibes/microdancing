@@ -3,27 +3,32 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="$if(page-description)$$page-description$$else$$site-description$$endif$">
     <title>$title$</title>
     <link rel="stylesheet" href="../../assets/style.css">
     <link rel="icon" href="../../assets/favicon.ico">
     <link rel="alternate" type="application/rss+xml" title="$lang$" href="$base-path$/$lang$/rss.xml">
 </head>
 <body>
+    <a class="skip-link" href="#main">$skip-link$</a>
     <div class="container">
         <header class="site-header">
-            <div class="logo"><a id="site-title" href="$base-path$/">microdancing</a></div>
-            <nav>
+            <div class="logo">
+                <a id="site-title" href="$base-path$/$lang$/">microdancing</a>
+                <span id="site-tagline" class="tagline" lang="es" aria-hidden="true"></span>
+            </div>
+            <nav aria-label="$nav-label$">
                 <a href="$base-path$/$lang$/">$nav-home$</a>
-                <a href="$base-path$/es/" lang="es">ES</a>
-                <a href="$base-path$/en/" lang="en">EN</a>
+                <a href="$base-path$/es/" lang="es" hreflang="es"$cur-es$>ES</a>
+                <a href="$base-path$/en/" lang="en" hreflang="en"$cur-en$>EN</a>
                 <a href="$base-path$/$lang$/rss.xml" class="feed-link">RSS</a>
             </nav>
         </header>
-        <main>
+        <main id="main" tabindex="-1">
             <article>
                 <header>
                     <h1>$title$</h1>
-                    $if(date)$<time>$date$</time>$endif$
+                    $if(date)$<time datetime="$date$">$date$</time>$endif$
                     $if(translations.es)$
                     <a href="$base-path$$translations.es$" class="translation-link" lang="es">Leer en español</a>
                     $endif$
@@ -39,8 +44,10 @@
         </footer>
     </div>
     <script>
+        // El lema es decorativo: el enlace del logo conserva un nombre estable.
         const titles = ["Haciendo lo que más me gusta", "No esperes nada de mí, no esperes nada de mí"];
-        document.getElementById("site-title").textContent = titles[Math.floor(Math.random() * titles.length)];
+        const tagline = document.getElementById("site-tagline");
+        if (tagline) tagline.textContent = titles[Math.floor(Math.random() * titles.length)];
 
         // Progress indicator for long reads
         (function() {
@@ -128,6 +135,9 @@
 
             footnoteRefs.forEach(function(ref) {
                 ref.addEventListener('click', function(e) {
+                    // Con teclado o lector de pantalla el enlace debe llevar a la nota.
+                    if (e.detail === 0) return;
+
                     e.preventDefault();
                     e.stopPropagation();
 

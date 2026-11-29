@@ -1,0 +1,85 @@
+name: Newsletter
+
+on:
+  # Al tocar el contenido del newsletter solo se PREPARA (build + simulacro).
+  # El envío requiere un despiegue manual explícito: nunca se manda solo.
+  push:
+    branches: [main]
+    paths:
+      - "content/newsletter/**"
+      - "scripts/newsletter.py"
+      - "scripts/build-newsletter.py"
+      - "scripts/send-newsletter.py"
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: "Ruta de la edición a enviar (por ejemplo content/newsletter/2026-12-04.md)"
+        required: true
+        type: string
+      publish:
+        description: "Enviar de verdad a los suscriptores (dejar vacío para simular)"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "newsletter"
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    # Prepara y muestra el payload. Nunca envía.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pandoc
+        run: sudo apt-get install -y pandoc
+
+      - name: Build every edition (dry run)
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          editions=(content/newsletter/*.md)
+          if [ ${#editions[@]} -eq 0 ]; then
+            echo "No hay ediciones todavía."
+            exit 0
+          fi
+          for edition in "${editions[@]}"; do
+            python3 scripts/send-newsletter.py "$edition" --out dist/newsletter
+          done
+
+      - name: Upload preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: newsletter-preview
+          path: dist/newsletter
+
+  publish:
+    # Envío explícito: hace falta despachar el workflow con edition + publish=true.
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pandoc
+        run: sudo apt-get install -y pandoc
+
+      - name: Send edition
+        env:
+          BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$BUTTONDOWN_API_KEY" || { echo "Falta el secret BUTTONDOWN_API_KEY"; exit 1; }
+          python3 scripts/send-newsletter.py "${{ inputs.edition }}" --out dist/newsletter --publish
+
+      - name: Save send state
+        if: always()
+        run: cat .newsletter-state.json 2>/dev/null || true

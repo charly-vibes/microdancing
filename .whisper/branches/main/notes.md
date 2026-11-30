@@ -36,3 +36,27 @@
   - El envio de prueba a Buttondown y la auditoria manual requieren cuentas o entorno que este entorno no tiene.
   
   References: README.md (secciones Accesibilidad y Newsletter), content/newsletter/README.md, .pa11yci.json, y los workflows en .github/workflows.
+- 2026-11-30T02:27:30Z [id:a3c10fb95085512feda6beb575453b3b059ebd112f1a4506bf517a2acb631311] (#resume-microdancing-x6n) 2026-11-30T02:27:00Z [branch#resume-microdancing-x6n] Format: 1
+  [branch]   Objective: darle al blog soporte de series de posts (agrupar posts que comparten un tema) con el stack actual y criterio boring standards.
+  [branch]   Repo: cv/charly-vibes/microdancing · Branch: main · HEAD: 17c88a48546cef86ab75d450ffe0ccda93f52477 · Session: 01a2278d-eb8c-7004-8748-b1d071a591ec
+  [branch]   Phase: commit (park). No hay trabajo en vuelo: el próximo ciclo arranca con un test rojo.
+  [branch]   Current state: worktree limpio, 17c88a4 pusheado a origin/main (el hook pre-push corrió just ci en verde). No hay soporte de series implementado todavía; lo que hay son decisiones y tickets.
+  [branch]   - Épica microdancing-x6n con 6 hijos: x6n.1 (bug: just new/list escriben fuera del glob del build, el scaffold nunca publica), x6n.2 (frontmatter series/series_order + validación + nav "Parte N de M" por idioma), x6n.3 (página de serie por idioma, deferred), x6n.4 (<category> de serie en el feed RSS, deferred), x6n.5 (publicar la serie real Resonant Coding, depends-on x6n.2), x6n.6 (decisión HITL sobre just publish/drafts).
+  [branch]   - Issue-review (tracer-bullet Rule of 5) aplicado a los 11 issues: metadata.files, base_commit 83283e9, estimates, labels lane/complexity, "Acceptance Criteria (Meter)" con comando literal y puerta roja, pass-to-pass, anti-objetivos, "Origen" con los IDs del hallazgo. bd lint sin warnings.
+  [branch]   Next action (exact): abrir microdancing-x6n.1, `bd update microdancing-x6n.1 --claim`, y arrancar `wai pipeline start tdd-ro5 --topic="fix just new scaffold"`: primero el test rojo scripts/test_scaffold.sh (el script no existe todavía), después el fix del justfile.
+  [branch]   Decisions / constraints / authorization limits:
+  [branch]   - Data model ya decidido, no se re-discute: `series` = id kebab-case compartido entre es/en; `series_order` = entero 1-based, obligatorio con 2+ partes; el build falla con mensaje explícito si falta o se duplica; conteo "N de M" y vecinos por idioma.
+  [branch]   - i18n: claves `series-label` (aria-label) y `series-<id>` (título visible) en templates/metadata-{es,en}.yaml; copy "Parte N de M" / "Part N of M".
+  [branch]   - La tarjeta del índice NO lleva enlace a la serie: scripts/test_a11y.sh exige 1 enlace por post-card y el README lo documenta.
+  [branch]   - La página de serie reutiliza templates/index.html; el h1 pasa a variable {{page-h1}} (default site-title, oculto).
+  [branch]   - Sin dependencias nuevas (bash + pandoc + python3). No relajar test_a11y.sh ni test_feed.sh. No tocar el output de los posts sin serie.
+  [branch]   - just 1.59 no acepta flags GNU: los parámetros de `just new` son posicionales (`just new <lang> <slug> [series] [order]`).
+  [branch]   - Push: el de 17c88a4 ya estaba autorizado; los siguientes requieren autorización explícita.
+  [branch]   Ticket ownership: x6n (epic) y x6n.1 tienen nota de park con el punto de reanudación. Ningún ticket está claimed (bd list --status in_progress vacío), así que no hay claim que liberar. dnr, a82, 5yk y xya siguen abiertos con su propio punto de reanudación.
+  [branch]   Validation: just ci en verde local (test RSS, test-a11y, test-newsletter, build) y de nuevo en el hook pre-push antes del push; bd lint sin warnings sobre los 11 issues.
+  [branch]   Unresolved findings / blockers:
+  [branch]   - Nada de x6n.1..x6n.5 implementado: la primera sesión fue investigación + review + tickets.
+  [branch]   - La serie real (x6n.5) depende de que x6n.2 exista.
+  [branch]   - x6n.3 y x6n.4 están diferidos a propósito hasta que haya una segunda parte publicada.
+  [branch]   - x6n.6 espera una decisión del autor sobre el directorio drafts/ y la receta just publish.
+  [branch]   Previous entry: none (tema nuevo).

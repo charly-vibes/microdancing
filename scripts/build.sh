@@ -185,6 +185,10 @@ series_prepare() {
     [ -d "$content_lang_dir" ] || return 0
 
     # Recolecta "id<TAB>order<TAB>date<TAB>slug<TAB>path" de los posts con serie.
+    # La numeración visible es POSICIONAL (idx+1 sobre las partes presentes en
+    # este idioma), no el series_order crudo: así una parte publicada sólo en un
+    # idioma sale "Parte 1 de 1" y un hueco (1, 3) da "1 de 2" y "2 de 2",
+    # nunca "Parte 3 de 2". series_order sólo define el ORDEN.
     local -a rows=() ids=()
     local -A seen=()
     local post base slug date series order row
@@ -202,6 +206,9 @@ series_prepare() {
             return 1
         fi
         order=$(yaml_get "$post" "series_order")
+        # Recorta espacios finales: yaml_get no los quita y un `1 ` invisible
+        # fallaba con un mensaje que mostraba un valor aparentemente válido.
+        order=$(printf '%s' "$order" | sed 's/[[:space:]]*$//')
         if [ -n "$order" ]; then
             if ! [[ "$order" =~ ^[0-9]+$ ]] || [ "$((10#$order))" -lt 1 ]; then
                 echo "Error: series_order inválido '${order}' en ${post} (se espera un entero >= 1)" >&2

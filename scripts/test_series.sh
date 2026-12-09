@@ -224,6 +224,21 @@ build "$D10" || fail "los huecos en series_order debían ser válidos: $(cat "${
 expect_nav "$D10" es h-uno "Serie de posts" "Parte 1 de 2" "../posts/h-tres.html"
 expect_nav "$D10" es h-tres "Serie de posts" "Parte 2 de 2" "../posts/h-uno.html"
 
+# Una sola parte con series_order != 1: la numeración es posicional (1 de 1).
+# Documenta el caso "la parte 2 se publicó primero / sólo en este idioma".
+D12="${TMP}/una-con-order"
+mkpost "$D12" es solo-dos "Solo Dos" parcial 5 2026-01-05
+build "$D12" || fail "una parte con order 5 debía construir: $(cat "${D12}/build.log")"
+expect_nav "$D12" es solo-dos "Serie de posts" "Parte 1 de 1" ""
+
+# Espacios finales en series_order no rompen ni desordenan.
+D13="${TMP}/espacios"
+mkpost "$D13" es e-uno "E Uno" esp 1 2026-01-01
+printf -- '---\ntitle: "E Dos"\ndate: 2026-01-02\nlang: es\nseries: esp\nseries_order: 2 \n---\n\nContenido.\n' \
+    > "${D13}/content/es/2026-01-02-e-dos.md"
+build "$D13" || fail "series_order con espacio final rompió el build: $(cat "${D13}/build.log")"
+expect_nav "$D13" es e-dos "Serie de posts" "Parte 2 de 2" "../posts/e-uno.html"
+
 # El id 'label' colisiona con la clave reservada series-label.
 D11="${TMP}/label"
 mkpost "$D11" es l-uno "L Uno" label 1 2026-01-01

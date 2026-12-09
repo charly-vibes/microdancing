@@ -39,6 +39,9 @@ jobs:
       - name: Test scaffold (just new / just list)
         run: ./scripts/test_scaffold.sh
 
+      - name: Test series (series/series_order y nav Parte N de M)
+        run: ./scripts/test_series.sh
+
       - name: Build site
         run: just build
 

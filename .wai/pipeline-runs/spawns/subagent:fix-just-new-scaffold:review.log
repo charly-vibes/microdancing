@@ -1,0 +1,97 @@
+# Lane review — `just new` / `just list` scaffold (advisory, sin ediciones)
+
+Verificado ejecutando: `./scripts/test_scaffold.sh` (**pasa**, 0.9 s, aislado en `mktemp`), `just list`, `just --evaluate`, y casos límite en `CONTENT_DIR=/tmp/...`. `just 1.59.0`, bash 5.3.
+
+---
+
+## Critical
+
+**C1 — Los argumentos posicionales se interpolan como texto en el cuerpo bash: inyección de comandos y recetas rotas**
+`justfile:60-95` (`{{ lang }}`, `{{ slug }}`, `{{ series }}`, `{{ order }}` dentro de un shebang recipe).
+Evidencia (en fixture temporal):
+- `just new es 'bug$(touch /tmp/justpwn1)'` → **`touch` se ejecutó** (0 bytes en `/tmp/justpwn1`) y creó `2026-12-09-bug.md`.
+- `just new es 'a"b'` → `line 95: unexpected EOF while looking for matching '"'` (la receta ni arranca).
+- `just new es 'cost$5'` → `$5: unbound variable`.
+Esto importa más que un CLI personal: `AGENTS.md:94` documenta esta receta como la vía de los agentes para crear posts (slugs derivados de títulos).
+Fix: `set positional-arguments` en el justfile y usar `"$1" "$2" "$3" "$4"` en el cuerpo; además validar `slug` con `^[a-z0-9]+(-[a-z0-9]+)*$` antes de cualquier uso. Nunca interpolar `{{ slug }}` dentro de comillas dobles.
+
+---
+
+## High
+
+**H1 — `series` crudo puede invalidar el YAML y romper `just build` aunque `just new` diga "Creado:"**
+`justfile:91` (`printf '%s\n' "series: {{ series }}" "series_order: {{ order }}"`), sin comillas ni escape.
+Evidencia: `just new es c "serie: x" 1` → "Creado: …-c.md" y luego `just build` falla: `unexpected ':', quote the value if it contains ": "` (exit 64). El repo queda no-publicable por un post que el scaffold aprobó. Un `#`, `*`, `[`, `{` o un newline producen el mismo efecto (inyección de claves YAML).
+Fix: `printf '%s\n' "series: \"$(...escape...)\""` + validar `series` contra `^[a-z0-9-]+$` (mismo regex que el slug) y `order` ya validado. Alternativa: rechazar series con caracteres fuera del charset, con error explícito.
+
+**H2 — El gate real de CI no ejecuta `test-scaffold`**
+`.github/workflows/deploy.yml:26-37` lista `test_feed.sh`, `test_a11y.sh`, `test_newsletter.sh`, `just build`; nunca `just ci` ni `scripts/test_scaffold.sh` (`grep -rn test_scaffold .github/` → sin resultados).
+Evidencia: la única ruta que ejecuta el test nuevo es `lefthook.yml:9` (`pre-push: just ci`), bypasseable con `--no-verify` y no instalado para todos los contribuidores. El objetivo "test-scaffold en ci" sólo se cumple en el justfile, no donde se bloquea el merge/deploy.
+Fix: añadir step `- name: Test scaffold\n  run: ./scripts/test_scaffold.sh` a `deploy.yml`, o reemplazar los cuatro steps por `run: just ci`.
+
+**H3 — El guard "no sobreescribir" se rompe con slugs que contienen espacios**
+`justfile:81` (`existing=$(ls -1 "$lang_dir"/????-??-??-{{ slug }}.md "$lang_dir"/{{ slug }}.md …)`), patrón sin comillas → word splitting.
+Evidencia: con `content/posts/es/old slug.md` (post pre-existente tipo `publish`) presente, `just new es "old slug"` **tuvo éxito** y creó `2026-12-09-old slug.md` (duplicado del mismo slug, dos HTML: `old slug.html` y `2026-12-09-old slug.html`… sólo uno gana). Para slugs sin espacios sí detecta (probado con `old-slug`).
+Fix: `shopt -s nullglob; hits=( "$lang_dir"/????-??-??-"$slug".md "$lang_dir"/"$slug".md ); [ ${#hits[@]} -eq 0 ] || fail`, sin `ls`.
+
+---
+
+## Medium
+
+**M1 — Sin validación de `slug`: se acepta vacío y basura**
+`justfile:60,79`. Evidencia: `just new es ""` → "Creado: …/es/2026-12-09-.md" con `title: ""` y cuerpo `# ` (H1 vacío, se publica una entrada sin título). `just new es "hello world"` también se acepta (archivo con espacios). El ticket pide un contrato de nombre `<YYYY-MM-DD>-<slug>`; nada lo garantiza.
+Fix: `[[ "{{ slug }}" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || exit 1` (o reutilizar `$2` con el fix de C1).
+
+**M2 — La lista de idiomas está triplicada y el `case` duplicado entre `new` y `list`**
+`justfile:63-66` y `justfile:101-105` (dos `case "es|en"`), más `scripts/build.sh:8` (`LANGUAGES=("es" "en")`) y `scripts/test_scaffold.sh:102` (`langs=(es en)`).
+Evidencia: añadir `pt` requiere 4 ediciones; si se olvida una, `just list pt` responde "Error: idioma inválido" mientras el build ya renderiza el idioma (o al revés, `list` deja de verlo silenciosamente). Es exactamente la clase de deriva que produjo el bug original (scaffold vs glob del build).
+Fix: `langs := "es en"` en el justfile y derivar de ahí ambos `case`; documentar el acoplamiento con `LANGUAGES` en `build.sh`.
+
+**M3 — Documentación que reproduce el bug: `nuevo-post.md` manda a escribir fuera del glob**
+`.agents/commands/nuevo-post.md:7` ("Crea un archivo en `content/posts/` con el formato `slug-del-post.md`") — symlinkeado como `.claude/commands/nuevo-post.md` (`ls -la` confirma). Es el bug del ticket codificado como instrucción para agentes; el siguiente post generado por comando volverá a quedar fuera del build.
+También `AGENTS.md:102-116` ("Formato de Posts … deben estar en `content/posts/`", frontmatter sólo `title`/`date`), pese a que el diff sí actualizó `AGENTS.md:94-95`.
+Fix: actualizar ambos a `content/posts/<lang>/<YYYY-MM-DD>-<slug>.md` con `lang` y `series`/`series_order` opcionales.
+
+**M4 — `just preview` apunta a una ruta que el build no genera**
+`justfile:132-134` (`{{ output_dir }}/posts/$(basename {{ file }} .md).html`). Evidencia: `public/posts` no existe; el build emite `public/<lang>/posts/*.html` (`scripts/build.sh:132`). El diff reescribió estas tres líneas (sólo espaciado) sin corregir el defecto, así que ahora es deuda dentro del hunk tocado.
+Fix: `lang=$(basename "$(dirname {{ file }})")` y abrir `{{ output_dir }}/$lang/posts/...`.
+
+**M5 — `find | head -1` bajo `set -euo pipefail` puede abortar con 141**
+`scripts/test_scaffold.sh:100` (`PROBE_FILE="$(find … | head -1)"`). Evidencia: el mismo patrón falla fuera del repo — `bash -c 'set -euo pipefail; f=$(find /usr/share/doc -type f | head -1)'` → exit 141 (SIGPIPE). Con un `content/posts/es` grande (o en un runner lento) el test muere con un mensaje sin relación ("Scaffold OK" nunca se imprime).
+Fix: `find "${CONTENT_DIR}/es" -name '????-??-??-probe.md' -print -quit`.
+
+**M6 — Ramas de validación del justfile sin test (viola la disciplina TDD del ticket)**
+`justfile:67-76` (series/order juntos, regex de `order`). El test sólo cubre idioma inválido (`scripts/test_scaffold.sh:116`); verificado a mano que `just new es s1 series-x` y `just new es s2 series-x 0` fallan correctamente — pero ninguna aserción lo protege.
+Fix: dos bloques `if just new …; then fail; fi` + `grep -q "series y order"` / `grep -q "entero >= 1"`, y un caso `just new es s 1` (order sin series).
+
+---
+
+## Low
+
+**L1 — Validador Python duplicado (~30 líneas dos veces)**
+`scripts/test_scaffold.sh:37-70` y `124-144`: mismo `glob` + `re.match` de frontmatter, sólo cambian el patrón y las claves exigidas. Rule-of-5/claridad.
+Fix: `check_post() { python3 - "$1" "${@:2}" <<'PY' … PY }` parametrizado por ruta y claves esperadas.
+
+**L2 — Acoplamiento implícito entre pasos del test**
+`scripts/test_scaffold.sh:100-113` depende del slug `probe` y del timestamp creado en el paso 1 (línea 34): renombrar el slug en un paso rompe el otro con el mensaje engañoso "just new sobreescribió el post existente".
+Fix: guardar la ruta creada en el paso 1 (`PROBE_FILE=$(find … -print -quit)`) y reutilizarla.
+
+**L3 — `just ci` construye el sitio dos veces y `test-scaffold` va antes del `build` real**
+`justfile:38` + `scripts/test_scaffold.sh:75` (`just build` con `OUTPUT_DIR` temporal). Coste duplicado en cada `pre-push`, y un fallo del build real se reporta *después* de "Scaffold OK", lo que confunde el diagnóstico.
+Fix: mover `test-scaffold` después de `build` en la lista de deps, o hacer que el test use `build-post` en lugar de `build` completo.
+
+**L4 — El hook de sintaxis no cubre los archivos nuevos**
+`lefthook.yml:4` valida sólo `bash -n scripts/build.sh`; `scripts/test_scaffold.sh` no se chequea (pasa `bash -n` hoy, verificado) y no hay `shellcheck` en ningún gate aunque está instalado. Además `shellcheck` sobre los cuerpos extraídos (`just --show new`) marca SC2157/SC2194/SC1083, es decir "esto es texto literal", que es justo la raíz de C1 — el lint no lo ve porque el pre-commit no lint-ea recetas.
+Fix: `run: bash -n scripts/*.sh` y opcional `shellcheck scripts/*.sh`.
+
+**L5 — Frontmatter inconsistente entre `new` y `publish` (y `lang` sin consumidor)**
+`justfile:89` escribe `lang:`, `justfile:146-151` (`publish`, fuera de alcance por restricción) no lo añade; `scripts/build.sh` deriva el idioma del directorio, así que `lang:` no lo lee nadie todavía. El test lo exige (`test_scaffold.sh:60`), congelando un contrato que aún no tiene consumidor (x6n.2).
+Fix: anotar en el justfile que `lang`/`series` son forward-compat para x6n.2, y dejar un ticket para alinear `publish` (sin tocarlo en este diff).
+
+---
+
+### Notas de verificación
+- `scripts/test_scaffold.sh` pasa y es realmente aislado: tras correrlo `git status` en el repo no muestra artefactos nuevos en `content/` ni `public/`.
+- Contrato de entorno correcto y coherente con `scripts/build.sh:4-5` (`just --evaluate content_dir` == `$CONTENT_DIR`, comprobado).
+- No hay dependencias nuevas (python3 ya lo exige `check-deps`); `test_a11y.sh`/`test_feed.sh` intactos; `publish`/`drafts` sólo recibieron espaciado (`{{file}}` → `{{ file }}`), sin cambio semántico salvo heredar `CONTENT_DIR`.
+- Casos que **sí** funcionan: dup mismo día, dup con fecha anterior (vía glob), dup contra post legacy flat, `list` por idioma y ambos, `list` con directorio ausente ("No hay posts", exit 0).

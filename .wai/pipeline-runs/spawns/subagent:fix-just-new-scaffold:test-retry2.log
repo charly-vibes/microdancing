@@ -1,0 +1,4 @@
+- **Comando**: `just test-scaffold` (→ `./scripts/test_scaffold.sh`), working tree ya tiene el diff aplicado (139 líneas, idéntico al diff).
+- **Exit code**: `0` — `Scaffold OK`.
+- **Cobertura**: cubre bien el núcleo del diff — `just new <lang> <slug>` con frontmatter (title/date/lang), ruta `content/posts/<lang>/YYYY-MM-DD-slug.md`, H1, slug duplicado sin sobrescribir, idioma inválido, serie posicional (`series:`/`series_order:`) y `just list` (ambos idiomas, filtrado por idioma).
+- **Discrepancia**: sin cobertura para los cambios de `output_dir`/`build-feed`/`build-post`/`serve`/`watch`/`preview`/`publish` (solo whitespace `{{ x }}`, bajo riesgo) ni para `ci:` encadenando `test-scaffold`; además el test exporta `OUTPUT_DIR` pero el justfile solo hace `env_var_or_default` para `CONTENT_DIR`, así que el aislamiento de salida depende de `scripts/build.sh`, no del justfile.

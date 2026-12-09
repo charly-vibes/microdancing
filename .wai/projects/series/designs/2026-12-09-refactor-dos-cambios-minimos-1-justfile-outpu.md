@@ -1,0 +1,5 @@
+---
+tags: [pipeline-run:tdd-ro5-2026-12-09-fix-just-new-scaffold, pipeline-step:refactor]
+---
+
+REFACTOR: dos cambios minimos. (1) justfile: output_dir := env_var_or_default("OUTPUT_DIR", "public") para espejar el contrato de build.sh (antes literal, dos fuentes de verdad; afecta serve/preview bajo override — es cambio de contrato, no cosmetico). (2) test_scaffold.sh: seccion 0 con dos aserciones 'just --evaluate content_dir|output_dir == env del fixture', que convierten el hallazgo del tester del paso green en test de regresion (fallan contra el justfile anterior). Tester de refactor (lane test, subagent:...:test-refactor): just test-scaffold exit 0, just ci exit 0, fixture no ensucia el repo. Criticas del tester que acepto y aplican al commit: el reparto green/refactor no es auditable porque nada esta commiteado, y la nota no distinguia content_dir (green) de output_dir (refactor); al hacer ship-close el diff se parte en tres commits (style fmt / fix green / refactor) para que sea verificable con git.

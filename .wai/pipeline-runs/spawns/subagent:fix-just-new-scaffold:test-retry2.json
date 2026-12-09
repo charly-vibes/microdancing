@@ -1,0 +1,11 @@
+{
+  "session": "subagent:fix-just-new-scaffold:test-retry2",
+  "pid": 3925198,
+  "log_path": "/var/home/sasha/para/areas/dev/gh/charly/microdancing/.wai/pipeline-runs/spawns/subagent:fix-just-new-scaffold:test-retry2.log",
+  "prompt": "Lane tester: NO edites archivos. Working dir /var/home/sasha/para/areas/dev/gh/charly/microdancing. Diff escrito en /tmp/fix-just-new-scaffold.diff. Tarea: (1) leer el diff, (2) correr 'just test-scaffold', (3) reportar en 4 lineas maximo: comando, exit code, si el test cubre lo que el diff cambia, y cualquier discrepancy. No commitees, no pushees, no modifiques nada.",
+  "budget_minutes": 15,
+  "started_at": "2026-12-09T20:31:01.074736400+00:00",
+  "lane": "test",
+  "run_id": "tdd-ro5-2026-12-09-fix-just-new-scaffold",
+  "step_id": "green"
+}

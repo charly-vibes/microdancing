@@ -1,0 +1,11 @@
+{
+  "session": "subagent:series-nav:review",
+  "pid": 4189966,
+  "log_path": "/var/home/sasha/para/areas/dev/gh/charly/microdancing/.wai/pipeline-runs/spawns/subagent:series-nav:review.log",
+  "prompt": "Lane review (advisory, NO edites). Working dir /var/home/sasha/para/areas/dev/gh/charly/microdancing. Revisa /tmp/series-review.diff con RULE OF 5 (draft, correctness, clarity, edge cases, excellence). Contexto: ticket x6n.2 'Series: frontmatter series/series_order, validacion y navegacion Parte N de M por idioma' en 'bd show microdancing-x6n.2' (leelo). Contrato: series id kebab-case plano, series_order entero 1-based obligatorio con 2+ partes, orden (order,date,filename), conteo y vecinos por idioma, titulo de series-<id> o fallback, aria-label de series-label, copy 'Parte N de M'/'Part N of M', URLs ../posts/<slug>.html, escape de nodo de texto, sin bloque si no hay serie, pass-to-pass: HTML de posts sin serie identico. Anti-goals: indice/pagina de serie/RSS, no relajar test_a11y.sh/test_feed.sh, sin deps. Reporta hallazgos agrupados Critical/High/Medium/Low con archivo:linea, evidencia verificada y fix. Maximo 12.",
+  "budget_minutes": 20,
+  "started_at": "2026-12-09T21:06:11.295188094+00:00",
+  "lane": "review",
+  "run_id": "tdd-ro5-2026-12-09-series-frontmatter-y-nav-parte-n-de-m",
+  "step_id": "refactor"
+}

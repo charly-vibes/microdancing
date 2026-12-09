@@ -1,0 +1,11 @@
+{
+  "session": "subagent:series-nav:test-refactor",
+  "pid": 4146429,
+  "log_path": "/var/home/sasha/para/areas/dev/gh/charly/microdancing/.wai/pipeline-runs/spawns/subagent:series-nav:test-refactor.log",
+  "prompt": "Lane tester: NO edites archivos. Working dir /var/home/sasha/para/areas/dev/gh/charly/microdancing. Estado completo en /tmp/series-refactor.diff. Corre 'just test-series' y 'just ci'. Reporta en 4 lineas: comandos, exit codes, si el HTML del bloque de serie cambio respecto de lo esperado (aria-label, Parte N de M, hrefs ../posts/<slug>.html, rel=prev/next) y discrepancias. Ademas prueba 'just build-post content/posts/es/resonant-coding.md' (un post sin serie) y decime si sale 0.",
+  "budget_minutes": 15,
+  "started_at": "2026-12-09T21:03:35.782487852+00:00",
+  "lane": "test",
+  "run_id": "tdd-ro5-2026-12-09-series-frontmatter-y-nav-parte-n-de-m",
+  "step_id": "refactor"
+}

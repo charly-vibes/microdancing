@@ -1,0 +1,74 @@
+## Review — `/tmp/series-review.diff` (ticket `microdancing-x6n.2`)
+
+**Verificado antes de opinar**
+- `just test-series` → `Series OK` (exit 0); `just ci` → verde completo (test, a11y, newsletter, build, scaffold, series).
+- Pass-to-pass: build de `HEAD` vs working tree sobre los 8 posts reales (`git archive HEAD` a `/tmp/head`) → `diff -rq` sólo reporta `assets/style.css` y `lastBuildDate` de los 4 feeds. **HTML de posts sin serie byte-idéntico**: el contrato se cumple.
+- Contraste: `.series-part` (`--muted` sobre `--card-bg`) = 5.78:1 claro / 6.02:1 oscuro → AA ok; el comentario de `style.css:162` dice la verdad.
+- Aislamiento de tests (`mktemp -d`, `CONTENT_DIR/OUTPUT_DIR/TEMPLATE_DIR`) correcto; `test_a11y.sh`/`test_feed.sh` intactos; sin deps nuevas.
+
+**Critical: ninguno.** No encontré pérdida de datos, escape roto ni regresión del HTML existente.
+
+---
+
+### High
+
+**1. `scripts/build.sh:261` — `series_order` con cero a la izquierda se interpreta como octal**
+`printf '%06d' "$order"` no usa `10#`, así que bash lee el string como octal. Verificado en build real:
+- `series_order: 08` → `./scripts/build.sh: line 261: printf: 08: invalid octal number` **y el build no aborta ahí**: sigue y falla con `Error: la serie 'demo' tiene un hueco en series_order (se esperan las partes 1..9; .../2026-01-08-p8.md tiene 000000)`. Un entero perfectamente válido según el contrato (`^[0-9]+$`) rompe el build con un mensaje que culpa a otra cosa y filtra el padding interno.
+- `printf '%06d' 010` → `000008`: `series_order: 010` se ordena **silenciosamente** como 8 → "Parte N de M" y vecinos equivocados, exit 0.
+
+Fix: normalizar una sola vez, justo después de la validación (línea 205): `order=$((10#$order))` y usar ese valor en `rows`, en `order_files` y en los mensajes; o mínimo `printf '%06d' "$((10#$order))"`. Añadir casos `08` y `010` al test (ver #10).
+
+### Medium
+
+**2. `scripts/build.sh:266-274` — regla de contigüidad no está en el contrato y sí rompe contenido válido**
+El contrato pedido dice "`series_order`: entero 1-based, obligatorio con 2+ partes". El código añade que los órdenes deben ser exactamente `1..M`. Contenido que cumple el contrato y la convención Hugo (`series_order: 10, 20, 30`, para insertar partes en medio) **falla el build** con "hueco". Además es la regla que convierte el bug #1 en el mensaje engañoso. No está ratificada en el ticket, y `test_series.sh:187-191` la congela como si lo estuviera.
+Fix: o eliminar el chequeo (el `n` ya es posicional: `idx+1`, así que huecos no producen "Parte 3 de 2"), o ratificarla en el contrato del ticket y documentarla; si se mantiene, reformular el mensaje sin valores internos (`tiene 000001`).
+
+**3. `scripts/build.sh:243-251` — el duplicado se detecta sobre el string crudo, no sobre el número**
+`order_files[$order]` con `1` y `01` son claves distintas → no se detecta el duplicado. Verificado: serie con `1` y `01` → `Error: la serie 'demo' tiene un hueco en series_order (esperan partes 1..2; ...-d.md tiene 000001)` — diagnóstico falso ("hueco" en vez de "duplicado", y cita un valor que no está en el archivo).
+Fix: cubierto por la normalización de #1; el caso `1`/`01` debe reportar duplicado nombrando ambos archivos (como pide el AC).
+
+**4. `scripts/build.sh:209-211` (y `256`) — el centinela `0` no evita el corrimiento de campos: el tab es whitespace de IFS**
+El comentario afirma que se evita el desplazamiento, pero sólo se protegió `order`. Con `date` vacío, `read -r order date slug post` colapsa los tabs consecutivos: `date`←slug, `slug`←path, `post`←"" → la clave `lang|slug` no coincide con la de `build_post` y el bloque desaparece en silencio. Verificado: `build.sh post <post sin date de una serie de 2>` → `Built: ...` **exit 0**, `grep -c 'series-nav'` = 0. (`build` completo lo tapa porque `build_feed` falla después con "post sin fecha"; `just build-post` no.)
+Fix: usar un separador no-whitespace como IFS (`$'\x1f'`) en `rows`/`read`, que no colapsa campos vacíos; o validar `date` no vacío al inicio de `series_prepare` con mensaje propio.
+
+**5. `scripts/test_series.sh:126-127` — el criterio estrella del contrato (HTML idéntico sin serie) no está cubierto**
+Para "sin bloque si no hay serie" sólo hay `grep -q 'class="series-nav"'` ausente. Un `$if()$` mal puesto, una línea en blanco o indentación extra en `post.html:38` pasarían CI aunque rompan el pass-to-pass. Yo tuve que verificarlo a mano con `git archive` + `diff -r`.
+Fix barato y determinista: en el caso sin serie, afirmar que la línea siguiente al último `</header>` no está vacía, p. ej. `[ -n "$(awk '/<\/header>/{n=NR} NR==n+1 && /^[[:space:]]*$/{print}' post.html)" ]` falla, o el positivo `[ "$(awk '/<\/header>/{n=NR} NR==n+1{print}' f)" != "" ]`. (Verificado: en un post sin serie, tras `</header>` viene el primer `<p>` del body.)
+
+**6. `scripts/build.sh:142` — `series-<id>` colisiona con la clave reservada `series-label`**
+`series_title` busca `yaml_get metadata-<lang>.yaml "series-<id>"`, y `series-label` (el aria-label) vive en el mismo namespace. Verificado: `series: label` → el título visible del nav sale `Serie de posts`.
+Fix: rechazar `label` como id en la validación (`[ "$series" != "label" ]` con mensaje claro) o mover el namespace del título a `series-title-<id>` (y actualizar el contrato/ticket).
+
+### Low
+
+**7. `scripts/build.sh:55-73` + `334-338` — `render_template` re-escanea los valores ya insertados (inyección de plantilla)**
+Sustitución en pasadas sucesivas: un valor insertado antes (título) que contenga `{{series-links}}` se expande en la pasada siguiente. Verificado con `series-demo: "X {{series-links}}"`: el nav sale con el enlace duplicado, el título partido y HTML mal formado (`...rel="next">Parte 2</a></p></p>`).
+Fix: una sola pasada (un único `awk`/`python3` que reciba todos los pares), o neutralizar `{{` en los valores antes de sustituir. Es contenido propio, de ahí Low, pero produce markup inválido y silencioso.
+
+**8. `scripts/build.sh:253-264` — las claves 2 y 3 del orden son código muerto**
+`sort -k2,2 -k3,3` (date, slug) no puede desempatar nunca: el duplicado de `series_order` ya es error. El contrato "(order, date, filename)" no es ejercitable.
+Fix: o quitar las claves (código más honesto) o relajar la regla de duplicado a "mismo order se desempata por date/filename" — pero entonces hay que cambiar #3 y el AC.
+
+**9. `scripts/build.sh:604-615` — el idioma explícito puede contradecir el directorio del archivo**
+`build.sh post content/posts/es/x.md en` → exit 0, escribe `en/posts/x.html` con chrome inglés y **pierde el bloque de serie** (`series_prepare "en"` no ve el post). Verificado.
+Fix: cuando llegan ambos argumentos, verificar `dirname == ${CONTENT_DIR}/<lang>` y fallar con mensaje explícito.
+
+**10. `scripts/test_series.sh:181-185` — faltan justo los casos que rompen #1/#3**
+`for bad_order in "dos" "0" "-1"` no incluye `08` ni `010`, por eso CI está verde con el bug.
+Fix: añadir `08` (debe construir ok y salir "Parte 8 de N") y `010` (debe ordenar en la posición 10, no 8) como caso válido, más `1`+`01` como duplicado.
+
+**11. `scripts/test_series.sh:159` y `:83` — aserciones con regex demasiado laxas**
+`expect_build_fails "$dir" "series"` casa con casi cualquier cosa (el path del fixture ya contiene `series`/`malo-...`), así que un crash ajeno a la validación pasaría. Y `grep -qi "$part"` / `grep -q "$href"` tratan el texto esperado como regex (`../posts/parte-dos.html` casa con `parte-dosXhtml`).
+Fix: anclar el patrón (`"series inválida.*kebab-case"`) y usar `grep -Fqi` / `grep -Fq` para textos y hrefs literales.
+
+**12. `scripts/test_series.sh:143` — test 5 muta las plantillas compartidas y crea dependencia de orden**
+`>> "${TPL}/metadata-es.yaml"` deja `series-demo-serie` para todo lo que venga después (tests 6-11) e invalida la aserción de fallback del test 4 si alguien reordena o reusa el bloque.
+Fix: copiar plantillas a un `TPL2` sólo para el caso de título custom.
+
+---
+
+**Nota de bookkeeping (no es defecto de código):** `bd show microdancing-x6n.2` declara en `files:` `scripts/series_nav.py`, que no existe (la lógica quedó en `build.sh`), y no lista el nuevo `templates/series-nav.html`. Conviene actualizar `bd update microdancing-x6n.2 --metadata files=...` para que el gate de co-modificación de x6n.3/x6n.4 siga siendo confiable.
+
+**Sugerencia de orden de arreglo:** #1 + #3 + #10 (una sola normalización, un solo commit con sus tests), luego #6 + #11, luego #2 (decisión de contrato: hay que ratificarla con el usuario), #4 y #5, y #7/#8/#9/#12 como tidy separado.

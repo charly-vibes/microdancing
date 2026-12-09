@@ -1,0 +1,5 @@
+---
+tags: [pipeline-run:tdd-ro5-2026-12-09-series-frontmatter-y-nav-parte-n-de-m, pipeline-step:red]
+---
+
+RED x6n.2: command='just test-series' -> exit 1, 'FAIL: es/posts/parte-uno.html: no hay bloque de serie'. El build con una serie valida (2 partes, orders 1 y 2 en es) compilaba y publicaba los posts, pero ningun HTML tenia bloque de serie: la validacion y el render no existian. Agregado en este paso: scripts/test_series.sh (10 secciones: serie de 2 partes con conteo/vecinos/aria-label, ausencia de enlace hacia atras/adelante, serie de 1 parte 'Part 1 of 1' sin vecinos, serie solo en es con conteo independiente en en, titulo desde series-<id> y escapado, series invalidos, falta de series_order, duplicados, order no entero/0/-1, huecos 1,3, y post sin serie sin bloque) y la receta test-series (agregada a ci). Nota de proceso: este artifact se registro despues de escribir el test y de implementar el verde (el gate del paso red lo detecto); el test existio y fallo antes de la implementacion, como muestran los dos FAIL sucesivos documentados en el historial del run.

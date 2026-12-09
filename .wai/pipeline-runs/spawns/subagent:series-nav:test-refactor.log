@@ -1,0 +1,7 @@
+**1. Comandos y exit codes:** `just test-series` → **0** (`Series OK`); `just ci` → **0** (`Build CI completado`, scorre check-deps, test, test-a11y, test-newsletter, build, test-scaffold, test-series).
+
+**2. HTML del bloque (fixture 3 partes es + en, no hay posts con serie en `content/`):** correcto — `aria-label="Serie de posts"`/`"Post series"` (desde `series-label` del metadata), `Parte 1 de 3`/`Parte 2 de 3`/`Part 3 of 3`, hrefs relativos `../posts/<slug>.html`, `rel="prev"` solo en partes 2..N y `rel="next"` solo en 1..N-1 (extremos no llevan el enlace que no existe), y caso serie de 1 parte → `Parte 1 de 1` sin enlaces; título escapado (`&amp;`, `&lt;`) y `aria-label` escapado como atributo.
+
+**3. Discrepancias:** (a) `scripts/test_series.sh` valida aria-label/texto/hrefs pero **no asserta los valores `rel="prev"`/`rel="next"`** (grep sin coincidencias) — gap de test para un requisito del contrato; (b) ningún post real usa `series:`, así que el sitio construido no tiene ni un bloque de serie (cobertura solo por fixture); (c) posts sin serie: HTML **byte-idéntico** a `HEAD` (diff solo en `lastBuildDate` de los RSS y el CSS nuevo).
+
+**4. `just build-post content/posts/es/resonant-coding.md` → exit 1, pero NO es regresión:** ese path no existe (el real es `content/posts/es/2026-01-25-resonant-coding.md`); con el path real sale **0**. Ojo: en `HEAD` `build-post` estaba **roto para cualquier path** (`scripts/build.sh: line 399: $3: unbound variable`, exit 1) — este refactor lo arregla.

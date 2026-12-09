@@ -17,6 +17,9 @@ drafts/.*
 *.swp
 *~
 
+# Herramientas de análisis (salida regenerable)
+.pretender/
+
 # OS
 .DS_Store
 Thumbs.db

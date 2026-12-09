@@ -16,7 +16,7 @@ build:
 
 # Construir solo el feed RSS de una idioma
 build-feed lang:
-    ./scripts/build.sh feed {{lang}}
+    ./scripts/build.sh feed {{ lang }}
 
 # Validar los feeds RSS generados
 test:
@@ -40,7 +40,7 @@ clean:
 
 # Construir un post específico
 build-post file:
-    ./scripts/build.sh post {{file}}
+    ./scripts/build.sh post {{ file }}
 
 # Regenerar solo el índice
 build-index:
@@ -50,29 +50,29 @@ build-index:
 serve:
     BASE_PATH="" ./scripts/build.sh build
     @echo "Sirviendo en http://localhost:8000"
-    python3 -m http.server 8000 --directory {{output_dir}}
+    python3 -m http.server 8000 --directory {{ output_dir }}
 
 # Crear un nuevo post
 new slug:
     #!/usr/bin/env bash
     set -euo pipefail
     post_date=$(date +%Y-%m-%d)
-    file="{{content_dir}}/{{slug}}.md"
+    file="{{ content_dir }}/{{ slug }}.md"
     if [ -f "$file" ]; then
         echo "Error: $file ya existe"
         exit 1
     fi
-    printf '%s\n' "---" "title: \"{{slug}}\"" "date: $post_date" "---" "" "# {{slug}}" "" > "$file"
+    printf '%s\n' "---" "title: \"{{ slug }}\"" "date: $post_date" "---" "" "# {{ slug }}" "" > "$file"
     echo "Creado: $file"
 
 # Listar todos los posts
 list:
-    @ls -1 {{content_dir}}/*.md 2>/dev/null || echo "No hay posts"
+    @ls -1 {{ content_dir }}/*.md 2>/dev/null || echo "No hay posts"
 
 # Watch y rebuild (requiere entr)
 watch:
-    @echo "Observando cambios en {{content_dir}}..."
-    find {{content_dir}} {{template_dir}} -type f | entr -c just build
+    @echo "Observando cambios en {{ content_dir }}..."
+    find {{ content_dir }} {{ template_dir }} -type f | entr -c just build
 
 # Verificar que pandoc está instalado
 check-deps:
@@ -82,16 +82,16 @@ check-deps:
 
 # Previsualizar un post específico en el navegador
 preview file: build
-    @xdg-open {{output_dir}}/posts/$(basename {{file}} .md).html 2>/dev/null || \
-     open {{output_dir}}/posts/$(basename {{file}} .md).html 2>/dev/null || \
-     echo "Abre manualmente: {{output_dir}}/posts/$(basename {{file}} .md).html"
+    @xdg-open {{ output_dir }}/posts/$(basename {{ file }} .md).html 2>/dev/null || \
+     open {{ output_dir }}/posts/$(basename {{ file }} .md).html 2>/dev/null || \
+     echo "Abre manualmente: {{ output_dir }}/posts/$(basename {{ file }} .md).html"
 
 # Publicar un borrador (mover de drafts/ a content/posts/{lang}/)
 publish file lang="es":
     #!/usr/bin/env bash
     set -euo pipefail
-    src="drafts/{{file}}"
-    dest="{{content_dir}}/{{lang}}/$(basename {{file}})"
+    src="drafts/{{ file }}"
+    dest="{{ content_dir }}/{{ lang }}/$(basename {{ file }})"
     if [ ! -f "$src" ]; then
         echo "Error: $src no existe"
         exit 1

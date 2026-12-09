@@ -41,9 +41,13 @@ test-newsletter:
 test-scaffold:
     ./scripts/test_scaffold.sh
 
-# Build + validación (el build real corre antes que el scaffold, que también
-# construye: así el diagnóstico del build no queda tapado por "Scaffold OK")
-ci: check-deps test test-a11y test-newsletter build test-scaffold
+# Validar el soporte de series en la página del post
+test-series:
+    ./scripts/test_series.sh
+
+# Build + validación (el build real corre antes que los tests que también
+# construyen: así el diagnóstico del build no queda tapado por ellos)
+ci: check-deps test test-a11y test-newsletter build test-scaffold test-series
     @echo "Build CI completado"
 
 # Limpiar archivos generados

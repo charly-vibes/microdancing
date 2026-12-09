@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+# Valida el soporte de series en la página del post: frontmatter series/
+# series_order, validación del build y el bloque "Parte N de M" por idioma.
+# Corre aislado: CONTENT_DIR/OUTPUT_DIR/TEMPLATE_DIR apuntan a un mktemp -d.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+fail() {
+    echo "FAIL: $*" >&2
+    exit 1
+}
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+# Copia de las plantillas: algunos casos agregan claves series-<id> al metadata.
+TPL="${TMP}/templates"
+cp -R "${ROOT}/templates" "$TPL"
+
+# mkpost <dir> <lang> <slug> <title> [series] [order] [date]
+mkpost() {
+    local dir="$1" lang="$2" slug="$3" title="$4"
+    local series="${5-}" order="${6-}" date="${7:-2026-01-01}"
+    mkdir -p "${dir}/content/${lang}"
+    {
+        printf '%s\n' "---" "title: \"${title}\"" "date: ${date}" "lang: ${lang}"
+        if [ -n "$series" ]; then
+            printf '%s\n' "series: ${series}"
+            [ -n "$order" ] && printf '%s\n' "series_order: ${order}"
+        fi
+        printf '%s\n' "---" "" "Contenido."
+    } > "${dir}/content/${lang}/${date}-${slug}.md"
+}
+
+# build <dir> -> código de salida del build (el log queda en <dir>/build.log)
+build() {
+    local dir="$1"
+    CONTENT_DIR="${dir}/content" OUTPUT_DIR="${dir}/public" TEMPLATE_DIR="$TPL" \
+        ./scripts/build.sh build > "${dir}/build.log" 2>&1
+}
+
+# expect_build_fails <dir> <patrón en el error> <descripción>
+expect_build_fails() {
+    local dir="$1" pattern="$2" label="$3"
+    if build "$dir"; then
+        fail "el build debió fallar: ${label}"
+    fi
+    grep -qi "$pattern" "${dir}/build.log" \
+        || fail "error sin '${pattern}' para '${label}': $(cat "${dir}/build.log")"
+}
+
+# nav <archivo html>: imprime aria-label, texto y hrefs del bloque de serie.
+nav_info() {
+    python3 - "$1" <<'PY'
+import re, sys
+
+html = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r'<nav class="series-nav"[^>]*>.*?</nav>', html, re.S)
+if not m:
+    print("NO_NAV")
+    sys.exit(0)
+block = m.group(0)
+label = re.search(r'aria-label="([^"]*)"', block)
+text = re.sub(r"\s+", " ", " ".join(re.findall(r">([^<>]+)<", block)))
+hrefs = re.findall(r'href="([^"]+)"', block)
+print(label.group(1) if label else "NO_ARIA_LABEL")
+print(text.strip())
+print(" ".join(hrefs))
+PY
+}
+
+expect_nav() {
+    local dir="$1" lang="$2" slug="$3" label="$4" part="$5" hrefs="$6"
+    local file="${dir}/public/${lang}/posts/${slug}.html"
+    [ -f "$file" ] || fail "falta ${lang}/posts/${slug}.html"
+    local got
+    got="$(nav_info "$file")"
+    [ "$got" != "NO_NAV" ] || fail "${lang}/posts/${slug}.html: no hay bloque de serie"
+    [ "$(sed -n 1p <<< "$got")" = "$label" ] \
+        || fail "${lang}/${slug}: aria-label inesperado: $(sed -n 1p <<< "$got")"
+    grep -Fqi "$part" <(sed -n 2p <<< "$got") \
+        || fail "${lang}/${slug}: falta '${part}' en: $(sed -n 2p <<< "$got")"
+    if [ -n "$hrefs" ]; then
+        for href in $hrefs; do
+            grep -Fq "$href" <(sed -n 3p <<< "$got") \
+                || fail "${lang}/${slug}: falta el enlace ${href} en: $(sed -n 3p <<< "$got")"
+        done
+    else
+        [ -z "$(sed -n 3p <<< "$got")" ] \
+            || fail "${lang}/${slug}: no debía tener enlaces a vecinos: $(sed -n 3p <<< "$got")"
+    fi
+}
+
+# --- 1. Serie de 2 partes en es: conteo, vecinos y aria-label --------------
+D1="${TMP}/dos-partes"
+mkpost "$D1" es parte-uno "Parte Uno" demo-serie 1 2026-01-01
+mkpost "$D1" es parte-dos "Parte Dos" demo-serie 2 2026-01-02
+build "$D1" || fail "el build falló con una serie válida: $(cat "${D1}/build.log")"
+
+expect_nav "$D1" es parte-uno "Serie de posts" "Parte 1 de 2" "../posts/parte-dos.html"
+expect_nav "$D1" es parte-dos "Serie de posts" "Parte 2 de 2" "../posts/parte-uno.html"
+
+# Los enlaces relativos apuntan a archivos que existen en la salida.
+for slug in parte-uno parte-dos; do
+    [ -f "${D1}/public/es/posts/${slug}.html" ] || fail "falta ${slug}.html"
+done
+
+# --- 2. La parte 1 no enlaza hacia atrás; la 2 no enlaza hacia adelante ----
+[ "$(nav_info "${D1}/public/es/posts/parte-uno.html" | sed -n 3p)" = "../posts/parte-dos.html" ] \
+    || fail "la parte 1 debe tener sólo el enlace a la parte 2"
+[ "$(nav_info "${D1}/public/es/posts/parte-dos.html" | sed -n 3p)" = "../posts/parte-uno.html" ] \
+    || fail "la parte 2 debe tener sólo el enlace a la parte 1"
+
+# --- 3. Serie de una sola parte en en: "Part 1 of 1", sin vecinos --------
+D2="${TMP}/una-parte"
+mkpost "$D2" en only-part "Only Part" solo-serie "" 2026-01-03
+mkpost "$D2" en standalone "Standalone" "" "" 2026-01-04
+build "$D2" || fail "el build falló con una serie de una parte: $(cat "${D2}/build.log")"
+expect_nav "$D2" en only-part "Post series" "Part 1 of 1" ""
+
+# Post sin series: ningún bloque de serie en el HTML.
+grep -q 'class="series-nav"' "${D2}/public/en/posts/standalone.html" \
+    && fail "un post sin series no debe renderizar el bloque de serie"
+# Pass-to-pass: sin serie el HTML no cambia, ni siquiera en espacios.
+blank_after_header="$(awk '/<\/header>/{getline nxt; if (nxt ~ /^[[:space:]]*$/) print "BLANK"; exit}' \
+    "${D2}/public/en/posts/standalone.html")"
+[ -z "$blank_after_header" ] \
+    || fail "un post sin serie agregó una línea en blanco después de </header>"
+
+# --- 4. Serie presente sólo en es: conteo independiente por idioma -------
+D3="${TMP}/solo-es"
+mkpost "$D3" es primera "Primera" compartida 1 2026-01-01
+mkpost "$D3" es segunda "Segunda" compartida 2 2026-01-02
+mkpost "$D3" en lone "Lone" compartida 1 2026-01-05
+build "$D3" || fail "el build falló con serie sólo en es: $(cat "${D3}/build.log")"
+expect_nav "$D3" es primera "Serie de posts" "Parte 1 de 2" "../posts/segunda.html"
+expect_nav "$D3" en lone "Post series" "Part 1 of 1" ""
+# Sin clave series-<id>, el título visible se deriva del id capitalizado.
+grep -q "Compartida" "${D3}/public/en/posts/lone.html" \
+    || fail "el título de la serie no se derivó del id (fallback)"
+[ "$(nav_info "${D3}/public/en/posts/lone.html" | sed -n 3p)" = "" ] \
+    || fail "en no debe enlazar a partes que no existen en en"
+
+# --- 5. Título de la serie desde series-<id>, y escapado ------------------
+D4="${TMP}/titulo"
+TPL4="${TMP}/templates-titulo"
+cp -R "$TPL" "$TPL4"
+printf '%s\n' 'series-demo-serie: "Serie & <Demo>"' >> "${TPL4}/metadata-es.yaml"
+mkpost "$D4" es uno "Uno & <Dos>" demo-serie 1 2026-01-01
+mkpost "$D4" es dos "Dos" demo-serie 2 2026-01-02
+CONTENT_DIR="${D4}/content" OUTPUT_DIR="${D4}/public" TEMPLATE_DIR="$TPL4" \
+    ./scripts/build.sh build > "${D4}/build.log" 2>&1 \
+    || fail "el build falló con título de serie custom: $(cat "${D4}/build.log")"
+
+uno_html="$(cat "${D4}/public/es/posts/uno.html")"
+grep -q "Serie &amp; &lt;Demo&gt;" <<< "$uno_html" \
+    || fail "el título de la serie no se escapó como nodo de texto"
+grep -q "Serie & <Demo>" <<< "$uno_html" \
+    && fail "el título de la serie se renderizó sin escapar"
+
+
+# --- 6. Validación: series con formato inválido --------------------------
+for bad in "Serie Con Espacios" "resonant coding" "resonant--coding"; do
+    dir="${TMP}/malo-$(tr -c 'a-z0-9' '-' <<< "$bad")"
+    mkpost "$dir" es roto "Roto" "$bad" 1 2026-01-01
+    expect_build_fails "$dir" "series inválida.*kebab-case" "series inválido '${bad}'"
+    grep -q "roto.md" "${dir}/build.log" \
+        || fail "el error de series inválido no nombra el archivo: $(cat "${dir}/build.log")"
+done
+
+# --- 7. Falta series_order con 2+ partes --------------------------------
+D5="${TMP}/sin-order"
+mkpost "$D5" es con-order "Con Order" media-serie 1 2026-01-01
+mkpost "$D5" es sin-order "Sin Order" media-serie "" 2026-01-02
+expect_build_fails "$D5" "series_order" "una parte sin series_order"
+grep -q "media-serie" "${D5}/build.log" || fail "el error no nombra la serie"
+grep -q "sin-order.md" "${D5}/build.log" || fail "el error no nombra el archivo sin order"
+
+# --- 8. series_order duplicado -----------------------------------------
+D6="${TMP}/duplicado"
+mkpost "$D6" es dup-uno "Dup Uno" dup-serie 1 2026-01-01
+mkpost "$D6" es dup-dos "Dup Dos" dup-serie 1 2026-01-02
+expect_build_fails "$D6" "duplicad" "series_order duplicado"
+grep -q "dup-uno.md" "${D6}/build.log" && grep -q "dup-dos.md" "${D6}/build.log" \
+    || fail "el error no nombra los dos archivos: $(cat "${D6}/build.log")"
+
+# --- 9. series_order no entero o < 1 -----------------------------------
+for bad_order in "dos" "0" "-1"; do
+    dir="${TMP}/order-$(tr -c 'a-z0-9' '-' <<< "$bad_order")"
+    mkpost "$dir" es raro "Raro" orden-serie "$bad_order" 2026-01-01
+    expect_build_fails "$dir" "series_order" "series_order '${bad_order}'"
+done
+
+# --- 10. series_order con ceros a la izquierda no es octal ---------------
+D7="${TMP}/ceros"
+mkpost "$D7" es c-uno "C Uno" ceros-serie 01 2026-01-01
+mkpost "$D7" es c-ocho "C Ocho" ceros-serie 08 2026-01-02
+build "$D7" || fail "series_order con cero a la izquierda rompió el build: $(cat "${D7}/build.log")"
+expect_nav "$D7" es c-uno "Serie de posts" "Parte 1 de 2" "../posts/c-ocho.html"
+expect_nav "$D7" es c-ocho "Serie de posts" "Parte 2 de 2" "../posts/c-uno.html"
+
+D8="${TMP}/orden-10"
+mkpost "$D8" es diez "Diez" orden10 010 2026-01-10
+mkpost "$D8" es nueve "Nueve" orden10 9 2026-01-09
+build "$D8" || fail "series_order 010 rompió el build: $(cat "${D8}/build.log")"
+expect_nav "$D8" es nueve "Serie de posts" "Parte 1 de 2" "../posts/diez.html"
+expect_nav "$D8" es diez "Serie de posts" "Parte 2 de 2" "../posts/nueve.html"
+
+# 1 y 01 son el mismo número: duplicado, nombrando los dos archivos.
+D9="${TMP}/dup-ceros"
+mkpost "$D9" es d-uno "D Uno" dupceros 1 2026-01-01
+mkpost "$D9" es d-otro "D Otro" dupceros 01 2026-01-02
+expect_build_fails "$D9" "duplicad" "series_order 1 y 01"
+grep -q "d-uno.md" "${D9}/build.log" && grep -q "d-otro.md" "${D9}/build.log" \
+    || fail "el error de duplicado no nombra los dos archivos: $(cat "${D9}/build.log")"
+
+# Huecos (1, 3) son válidos: la numeración visible es posicional (1 y 2 de 2).
+D10="${TMP}/hueco"
+mkpost "$D10" es h-uno "H Uno" hueco-serie 1 2026-01-01
+mkpost "$D10" es h-tres "H Tres" hueco-serie 3 2026-01-03
+build "$D10" || fail "los huecos en series_order debían ser válidos: $(cat "${D10}/build.log")"
+expect_nav "$D10" es h-uno "Serie de posts" "Parte 1 de 2" "../posts/h-tres.html"
+expect_nav "$D10" es h-tres "Serie de posts" "Parte 2 de 2" "../posts/h-uno.html"
+
+# El id 'label' colisiona con la clave reservada series-label.
+D11="${TMP}/label"
+mkpost "$D11" es l-uno "L Uno" label 1 2026-01-01
+expect_build_fails "$D11" "label.*reservada" "id de serie 'label'"
+
+# --- 11. `build.sh post <archivo>` (sin idioma) mantiene el bloque --------
+D8="${TMP}/un-post"
+mkpost "$D8" es p-uno "P Uno" un-post 1 2026-01-01
+mkpost "$D8" es p-dos "P Dos" un-post 2 2026-01-02
+tmp_out="${D8}/public"
+CONTENT_DIR="${D8}/content" OUTPUT_DIR="$tmp_out" TEMPLATE_DIR="$TPL" \
+    ./scripts/build.sh post "${D8}/content/es/2026-01-01-p-uno.md" > "${D8}/post.log" 2>&1 \
+    || fail "build.sh post falló sin idioma: $(cat "${D8}/post.log")"
+expect_nav "$D8" es p-uno "Serie de posts" "Parte 1 de 2" "../posts/p-dos.html"
+[ "$(grep -c 'class="series-nav"' "${D8}/public/es/posts/p-uno.html")" = "1" ] \
+    || fail "el bloque de serie apareció más de una vez"
+
+echo "Series OK"

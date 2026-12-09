@@ -159,6 +159,37 @@ article header time {
     font-size: 0.85rem;
 }
 
+/* Bloque de serie en la página del post. Colores de la paleta existente:
+   el texto usa --fg y --muted, que ya cumplen contraste AA sobre --bg. */
+.series-nav {
+    margin: 1.5rem 0 0;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid var(--accent);
+    background: var(--card-bg);
+    border-radius: var(--border-radius);
+}
+
+.series-nav p {
+    margin: 0 0 0.25rem;
+}
+
+.series-nav .series-name {
+    font-weight: 600;
+}
+
+.series-nav .series-part {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.series-nav .series-neighbor {
+    font-size: 0.9rem;
+}
+
+.series-nav .series-neighbor + .series-neighbor {
+    margin-top: 0.25rem;
+}
+
 article h1, article h2, article h3 {
     margin-top: 2rem;
     margin-bottom: 1rem;

@@ -28,7 +28,15 @@ html_attr_escape() {
     printf '%s' "$s"
 }
 
-# Escapa texto para contenido XML.
+# Escapa texto para un nodo de texto HTML (no para atributos).
+html_escape() {
+    local s="$1"
+    s="${s//&/\&amp;}"
+    s="${s//</\&lt;}"
+    s="${s//>/\&gt;}"
+    printf '%s' "$s"
+}
+
 # Ojo: en bash 5.2+ el & de un reemplazo significa "el texto que coincidió",
 # así que el & literal va escapado como \&.
 xml_escape() {
@@ -123,6 +131,183 @@ post_summary() {
     python3 "${SCRIPT_DIR}/post_summary.py" "$post" "$words" "$title"
 }
 
+# --- Series ---------------------------------------------------------------
+# Estado del idioma que se está construyendo; lo llena series_prepare.
+declare -A SERIES_N=() SERIES_M=() SERIES_TITLE=() SERIES_PREV=() SERIES_NEXT=()
+SERIES_LABEL=""
+
+# Título visible de una serie: clave series-<id> del metadata o el id capitalizado.
+series_title() {
+    local lang="$1" id="$2" title
+    title=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "series-${id}")
+    if [ -z "$title" ]; then
+        title=$(printf '%s\n' "$id" | tr '-' ' ' \
+            | awk '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) substr($i,2); print}')
+    fi
+    printf '%s' "$title"
+}
+
+# Copy del conteo e etiqueta de los enlaces vecinos, por idioma.
+series_part_label() {
+    if [ "$1" = "es" ]; then
+        printf 'Parte %s de %s' "$2" "$3"
+    else
+        printf 'Part %s of %s' "$2" "$3"
+    fi
+}
+
+series_neighbor_label() {
+    if [ "$1" = "es" ]; then
+        printf 'Parte %s' "$2"
+    else
+        printf 'Part %s' "$2"
+    fi
+}
+
+# HTML de un enlace vecino (la URL es relativa a la página del post).
+series_link_html() {
+    local lang="$1" slug="$2" n="$3" rel="$4"
+    printf '<p class="series-neighbor"><a href="../posts/%s.html" rel="%s">%s</a></p>' \
+        "$slug" "$rel" "$(html_escape "$(series_neighbor_label "$lang" "$n")")"
+}
+
+# Agrupa y valida las series de un idioma, y deja listo el bloque "Parte N de M"
+# de cada post: conteo, título y vecinos se calculan POR IDIOMA, así una parte
+# publicada sólo en español no genera enlaces rotos ni "Parte 2 de 1" en inglés.
+# Falla (return 1) con mensaje explícito si el frontmatter no respeta el contrato.
+series_prepare() {
+    local lang="$1"
+    local content_lang_dir="${CONTENT_DIR}/${lang}"
+
+    SERIES_N=() SERIES_M=() SERIES_TITLE=() SERIES_PREV=() SERIES_NEXT=()
+    SERIES_LABEL=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "series-label")
+    [ -n "$SERIES_LABEL" ] || SERIES_LABEL="Series"
+    [ -d "$content_lang_dir" ] || return 0
+
+    # Recolecta "id<TAB>order<TAB>date<TAB>slug<TAB>path" de los posts con serie.
+    local -a rows=() ids=()
+    local -A seen=()
+    local post base slug date series order row
+    for post in "${content_lang_dir}"/*.md; do
+        [ -f "$post" ] || continue
+        series=$(yaml_get "$post" "series")
+        [ -n "$series" ] || continue
+        if ! [[ "$series" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "Error: series inválida '${series}' en ${post} (se espera kebab-case: ^[a-z0-9]+(-[a-z0-9]+)*\$)" >&2
+            return 1
+        fi
+        # 'series-label' es la clave reservada del aria-label del nav.
+        if [ "$series" = "label" ]; then
+            echo "Error: 'label' no puede ser id de serie (colisiona con la clave reservada series-label) en ${post}" >&2
+            return 1
+        fi
+        order=$(yaml_get "$post" "series_order")
+        if [ -n "$order" ]; then
+            if ! [[ "$order" =~ ^[0-9]+$ ]] || [ "$((10#$order))" -lt 1 ]; then
+                echo "Error: series_order inválido '${order}' en ${post} (se espera un entero >= 1)" >&2
+                return 1
+            fi
+            # Normaliza antes de usar: '010' es 10, no octal (printf %d y -lt
+            # interpretan el cero inicial como base octal).
+            order=$((10#$order))
+        fi
+        base=$(basename "$post" .md)
+        slug="${base#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}"
+        date=$(yaml_get "$post" "date")
+        # El registro usa tabs como separador: un campo vacío desplazaría los
+        # siguientes (el tab es whitespace de IFS), así que se validan acá.
+        if [ -z "$date" ]; then
+            echo "Error: post sin fecha: ${post}" >&2
+            return 1
+        fi
+        rows+=("${series}"$'\t'"${order:-0}"$'\t'"${date}"$'\t'"${slug}"$'\t'"${post}")
+        if [ -z "${seen[$series]:-}" ]; then
+            seen[$series]=1
+            ids+=("$series")
+        fi
+    done
+
+    local id count idx
+    local -a members=() missing=() sorted=() slugs=()
+    local -A order_files=()
+    for id in ${ids[@]+"${ids[@]}"}; do
+        members=()
+        for row in ${rows[@]+"${rows[@]}"}; do
+            [ "${row%%$'\t'*}" = "$id" ] || continue
+            members+=("${row#*$'\t'}")
+        done
+        count=${#members[@]}
+
+        # series_order es obligatorio en cuanto la serie tiene 2+ partes.
+        if [ "$count" -ge 2 ]; then
+            missing=()
+            for row in "${members[@]}"; do
+                IFS=$'\t' read -r order date slug post <<< "$row"
+                [ "$order" != "0" ] || missing+=("$post")
+            done
+            if [ "${#missing[@]}" -gt 0 ]; then
+                echo "Error: la serie '${id}' tiene ${count} partes y falta series_order en: ${missing[*]}" >&2
+                return 1
+            fi
+        fi
+
+        # series_order duplicado: nombra los dos archivos.
+        order_files=()
+        for row in "${members[@]}"; do
+            IFS=$'\t' read -r order date slug post <<< "$row"
+            if [ -n "${order_files[$order]:-}" ]; then
+                echo "Error: series_order ${order} duplicado en la serie '${id}': ${order_files[$order]} y ${post}" >&2
+                return 1
+            fi
+            order_files[$order]="$post"
+        done
+
+        # (order, date, slug). Una serie de una sola parte se numera 1 de 1.
+        # Con series_order único el desempate por date/slug no se ejerce, pero
+        # queda como está en el contrato.
+        sorted=()
+        if [ "$count" -eq 1 ]; then
+            IFS=$'\t' read -r order date slug post <<< "${members[0]}"
+            sorted+=(1$'\t'"${date}"$'\t'"${slug}"$'\t'"${post}")
+        else
+            for row in "${members[@]}"; do
+                IFS=$'\t' read -r order date slug post <<< "$row"
+                sorted+=("$(printf '%06d\t%s\t%s\t%s' "$order" "$date" "$slug" "$post")")
+            done
+            mapfile -t sorted < <(printf '%s\n' "${sorted[@]}" | sort -t$'\t' -k1,1n -k2,2 -k3,3)
+        fi
+
+        # La numeración visible es posicional: un hueco (1, 3) no produce
+        # "Parte 3 de 2", sólo dos partes numeradas 1 y 2.
+        idx=0
+        slugs=()
+        for row in "${sorted[@]}"; do
+            IFS=$'\t' read -r order date slug post <<< "$row"
+            slugs+=("$slug")
+            idx=$((idx + 1))
+        done
+
+        local title
+        title=$(series_title "$lang" "$id")
+        local n
+        idx=0
+        for row in "${sorted[@]}"; do
+            IFS=$'\t' read -r order date slug post <<< "$row"
+            n=$((idx + 1))
+            SERIES_N["${lang}|${slug}"]="$n"
+            SERIES_M["${lang}|${slug}"]="$count"
+            SERIES_TITLE["${lang}|${slug}"]="$title"
+            if [ "$idx" -gt 0 ]; then
+                SERIES_PREV["${lang}|${slug}"]="${slugs[$((idx - 1))]}"
+            fi
+            if [ "$idx" -lt "$((count - 1))" ]; then
+                SERIES_NEXT["${lang}|${slug}"]="${slugs[$((idx + 1))]}"
+            fi
+            idx=$((idx + 1))
+        done
+    done
+}
+
 build_post() {
     local input_file="$1"
     local lang="$2"
@@ -143,6 +328,30 @@ build_post() {
     [ "$lang" = "es" ] && cur_es=' aria-current="page"'
     [ "$lang" = "en" ] && cur_en=' aria-current="page"'
 
+    # El bloque de serie se arma sólo si el post pertenece a una serie: así los
+    # posts sin serie generan exactamente el mismo HTML que antes (pass-to-pass:
+    # un $if()$ en la plantilla dejaría espacios en blanco de más).
+    local -a series_vars=()
+    local skey="${lang}|${filename}"
+    if [ -n "${SERIES_TITLE[$skey]:-}" ]; then
+        local n="${SERIES_N[$skey]}" m="${SERIES_M[$skey]}" links=""
+        if [ -n "${SERIES_PREV[$skey]:-}" ]; then
+            links+=$'\n                        '"$(series_link_html "$lang" "${SERIES_PREV[$skey]}" "$((n - 1))" prev)"
+        fi
+        if [ -n "${SERIES_NEXT[$skey]:-}" ]; then
+            links+=$'\n                        '"$(series_link_html "$lang" "${SERIES_NEXT[$skey]}" "$((n + 1))" next)"
+        fi
+        local nav_html
+        nav_html=$(render_template "${TEMPLATE_DIR}/series-nav.html" \
+            "series-label=$(html_attr_escape "$SERIES_LABEL")" \
+            "series-title=$(html_escape "${SERIES_TITLE[$skey]}")" \
+            "series-part=$(html_escape "$(series_part_label "$lang" "$n" "$m")")" \
+            "series-links=${links}")
+        # El salto de línea inicial deja el bloque en su propia línea sin que
+        # `$if()` deje espacios cuando el post no tiene serie.
+        series_vars+=(-V "series-nav=$(printf '\n%s' "$nav_html")")
+    fi
+
     pandoc "$input_file" \
         --standalone \
         --template="${TEMPLATE_DIR}/post.html" \
@@ -151,6 +360,7 @@ build_post() {
         -V "page-description=$(html_attr_escape "$summary")" \
         -V "cur-es=${cur_es}" \
         -V "cur-en=${cur_en}" \
+        ${series_vars[@]+"${series_vars[@]}"} \
         -o "$output_file"
 
     echo "Built: $output_file"
@@ -359,6 +569,8 @@ build_all() {
         local content_lang_dir="${CONTENT_DIR}/${lang}"
         [ -d "$content_lang_dir" ] || continue
 
+        series_prepare "$lang" || return 1
+
         for post in "${content_lang_dir}"/*.md; do
             [ -f "$post" ] || continue
             build_post "$post" "$lang"
@@ -396,7 +608,30 @@ case "${1:-build}" in
         clean
         ;;
     post)
-        build_post "$2" "$3"
+        # `just build-post <file>` pasa sólo el archivo: el idioma sale del path
+        # (content/posts/<lang>/<archivo>.md).
+        post_file="${2:-}"
+        post_lang="${3:-}"
+        if [ -z "$post_lang" ]; then
+            if [ -z "$post_file" ]; then
+                echo "Usage: $0 post <file> [lang]" >&2
+                exit 1
+            fi
+            post_lang=$(basename "$(dirname "$post_file")")
+        fi
+        case " ${LANGUAGES[*]} " in
+            *" ${post_lang} "*) ;;
+            *) echo "Error: no se pudo determinar el idioma de '${post_file}' (se espera content/posts/<lang>/<archivo>.md)" >&2
+               exit 1 ;;
+        esac
+        # Un idioma explícito que contradice el directorio del archivo dejaría el
+        # post fuera de su serie y con el chrome del otro idioma.
+        if [ "$(basename "$(dirname "$post_file")")" != "$post_lang" ]; then
+            echo "Error: '${post_file}' no está en ${CONTENT_DIR}/${post_lang}/" >&2
+            exit 1
+        fi
+        series_prepare "$post_lang"
+        build_post "$post_file" "$post_lang"
         ;;
     index)
         build_index "$2"

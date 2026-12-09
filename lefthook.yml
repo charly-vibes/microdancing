@@ -1,7 +1,7 @@
 pre-commit:
   commands:
     syntax:
-      run: bash -n scripts/build.sh
+      run: bash -n scripts/*.sh
 
 pre-push:
   commands:

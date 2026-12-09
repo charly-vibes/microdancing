@@ -36,6 +36,9 @@ jobs:
       - name: Test newsletter pipeline
         run: ./scripts/test_newsletter.sh
 
+      - name: Test scaffold (just new / just list)
+        run: ./scripts/test_scaffold.sh
+
       - name: Build site
         run: just build
 

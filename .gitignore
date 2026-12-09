@@ -31,3 +31,6 @@ foto.png
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Config local de agentes (modelo de los subagentes, no compartir)
+.pi/

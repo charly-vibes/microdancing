@@ -91,22 +91,34 @@ El blog usa `pandoc` para convertir Markdown a HTML. Los comandos principales es
 - `just build` - Genera el sitio completo
 - `just clean` - Limpia archivos generados
 - `just serve` - Servidor local de desarrollo
-- `just new <slug>` - Crea un nuevo post
+- `just new <lang> <slug> [series] [order]` - Crea un nuevo post
+- `just list [lang]` - Lista los posts de un idioma (o de ambos)
 
 ## Formato de Posts
 
-Los posts deben estar en `content/posts/` con formato:
+Los posts viven en `content/posts/<lang>/` con nombre `<YYYY-MM-DD>-<slug>.md` (`<lang>` es `es` o `en`). Lo más simple es crearlos con el scaffold, que respeta el layout y valida el slug:
+
+```bash
+just new es mi-slug                       # content/posts/es/2026-01-25-mi-slug.md
+just new en my-slug                       # content/posts/en/2026-01-25-my-slug.md
+just new es mi-slug mi-serie 2            # opcional: series + series_order
+```
+
+Formato del archivo:
 
 ```markdown
 ---
 title: "Título del Post"
 date: YYYY-MM-DD
+lang: es
 ---
 
 # Título
 
 Contenido en Markdown...
 ```
+
+`series` / `series_order` se agregan con el scaffold cuando la serie tiene 2 o más partes (el build los valida).
 
 ## Comandos Disponibles
 

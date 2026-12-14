@@ -258,7 +258,18 @@ series_prepare() {
     for post in "${content_lang_dir}"/*.md; do
         [ -f "$post" ] || continue
         series=$(yaml_get "$post" "series")
-        [ -n "$series" ] || continue
+        if [ -z "$series" ]; then
+            # Clave ausente = post sin serie (normal). Clave PRESENTE pero
+            # vacía ('series:' o 'series: ""') = casi seguro un typo en el id:
+            # fallar claro en vez de ignorar en silencio (ticket py7).
+            # La búsqueda se acota al frontmatter: una línea 'series:' suelta
+            # en el cuerpo (ejemplo YAML en un code fence) no es la clave.
+            if sed -n '2,/^---/{/^---/d;p}' "$post" | grep -q '^series:'; then
+                echo "Error: series vacía en ${post} (la clave series: existe sin valor)" >&2
+                return 1
+            fi
+            continue
+        fi
         if ! [[ "$series" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
             echo "Error: series inválida '${series}' en ${post} (se espera kebab-case: ^[a-z0-9]+(-[a-z0-9]+)*\$)" >&2
             return 1

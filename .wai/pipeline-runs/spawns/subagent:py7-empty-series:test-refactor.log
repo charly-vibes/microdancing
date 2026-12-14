@@ -1,0 +1,5 @@
+Verificación completada, sin editar nada:
+
+- `bash scripts/test_series.sh` → salida `Series OK`, exit code `0`.
+
+Nota: el working tree no está limpio (ya había cambios/untracked en `scripts/build.sh`, `scripts/test_series.sh` y artefactos de `.wai/`), pero no toqué ninguno.

@@ -1,0 +1,5 @@
+Hecho. No edité nada más allá de lo pedido.
+
+- `git checkout -- scripts/build.sh` + `git apply .wai/pipeline-runs/spawns/py7-empty-series.diff` → aplicado OK (solo `scripts/build.sh`, `series_prepare`).
+- `bash scripts/test_series.sh` → **exit 0**, termina en `Series OK`.
+- `bash scripts/test_scaffold.sh` → **exit 0**, termina en `Scaffold OK`.

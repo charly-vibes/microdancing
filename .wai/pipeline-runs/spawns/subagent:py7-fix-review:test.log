@@ -1,0 +1,6 @@
+Verificación completada sin editar nada:
+
+- `bash scripts/test_series.sh` → salida final `Series OK`, exit **0**. El script contiene las 15 secciones (`# --- 1.` a `# --- 15.`), incluyendo `15a`, `15b` y `15c` (control de falso positivo: un `series:` dentro de un code fence en el cuerpo no dispara el error de "series vacía").
+- `bash scripts/test_feed.sh` → salida final con los 4 checks OK (feeds válidos, casos límite, escape de category, errores de fechas), exit **0**.
+
+Exits: **test_series=0**, **test_feed=0**.

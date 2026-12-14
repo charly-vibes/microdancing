@@ -2,8 +2,9 @@ run_id: tdd-ro5-2026-12-14-microdancing-837-render-template-sustituye-en-pasadas
 pipeline: tdd-ro5
 topic: 'microdancing-837: render_template sustituye en pasadas sucesivas (inyeccion de plantilla)'
 created_at: '2026-12-14T20:38:06.767095998+00:00'
-current_step: 8
-approvals: {}
+current_step: 9
+approvals:
+  ship-close: '2026-12-14T20:49:51.836491104+00:00'
 epic: null
 child_issues: []
 child_runs: []

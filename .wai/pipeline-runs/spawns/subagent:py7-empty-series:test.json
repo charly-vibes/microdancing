@@ -1,0 +1,12 @@
+{
+  "session": "subagent:py7-empty-series:test",
+  "pid": 1783897,
+  "log_path": "/var/home/sasha/para/areas/dev/gh/charly/microdancing/.wai/pipeline-runs/spawns/subagent:py7-empty-series:test.log",
+  "prompt": "En el repo hay un diff sin aplicar en .wai/pipeline-runs/spawns/py7-empty-series.diff (solo scripts/build.sh, series_prepare). IMPORTANTE: git checkout -- scripts/build.sh, luego git apply .wai/pipeline-runs/spawns/py7-empty-series.diff, y correr: bash scripts/test_series.sh (debe terminar 'Series OK' exit 0) y bash scripts/test_scaffold.sh (debe terminar 'Scaffold OK' exit 0). Reporta ambos exits. No edites nada más.",
+  "budget_minutes": 15,
+  "started_at": "2026-12-14T20:51:54.064554717+00:00",
+  "lane": "test",
+  "run_id": "tdd-ro5-2026-12-14-microdancing-py7-series-vacia-se-ignora-en-silencio",
+  "step_id": "green",
+  "model": null
+}

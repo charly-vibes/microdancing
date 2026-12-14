@@ -1,0 +1,22 @@
+diff --git i/scripts/build.sh w/scripts/build.sh
+index d5c6e18..9ce0440 100755
+--- i/scripts/build.sh
++++ w/scripts/build.sh
+@@ -258,7 +258,16 @@ series_prepare() {
+     for post in "${content_lang_dir}"/*.md; do
+         [ -f "$post" ] || continue
+         series=$(yaml_get "$post" "series")
+-        [ -n "$series" ] || continue
++        if [ -z "$series" ]; then
++            # Clave ausente = post sin serie (normal). Clave PRESENTE pero
++            # vacía ('series:' o 'series: ""') = casi seguro un typo en el id:
++            # fallar claro en vez de ignorar en silencio (ticket py7).
++            if grep -q '^series:' "$post"; then
++                echo "Error: series vacía en ${post} (la clave series: existe sin valor)" >&2
++                return 1
++            fi
++            continue
++        fi
+         if ! [[ "$series" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+             echo "Error: series inválida '${series}' en ${post} (se espera kebab-case: ^[a-z0-9]+(-[a-z0-9]+)*\$)" >&2
+             return 1

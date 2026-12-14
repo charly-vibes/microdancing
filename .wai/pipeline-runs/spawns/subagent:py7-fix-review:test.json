@@ -1,0 +1,12 @@
+{
+  "session": "subagent:py7-fix-review:test",
+  "pid": 2021823,
+  "log_path": "/var/home/sasha/para/areas/dev/gh/charly/microdancing/.wai/pipeline-runs/spawns/subagent:py7-fix-review:test.log",
+  "prompt": "Verifica el working tree actual (el diff ya esta aplicado, NO apliques nada): bash scripts/test_series.sh debe terminar 'Series OK' exit 0 (15 secciones, incluye 15c control de falso positivo) y bash scripts/test_feed.sh debe terminar OK exit 0. Reporta ambos exits. No edites nada.",
+  "budget_minutes": 15,
+  "started_at": "2026-12-14T21:01:49.318943666+00:00",
+  "lane": "test",
+  "run_id": "tdd-ro5-2026-12-14-microdancing-py7-series-vacia-se-ignora-en-silencio",
+  "step_id": "fix-review",
+  "model": null
+}

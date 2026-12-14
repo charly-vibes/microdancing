@@ -1,0 +1,70 @@
+diff --git i/scripts/build.sh w/scripts/build.sh
+index d5c6e18..f7932de 100755
+--- i/scripts/build.sh
++++ w/scripts/build.sh
+@@ -258,7 +258,18 @@ series_prepare() {
+     for post in "${content_lang_dir}"/*.md; do
+         [ -f "$post" ] || continue
+         series=$(yaml_get "$post" "series")
+-        [ -n "$series" ] || continue
++        if [ -z "$series" ]; then
++            # Clave ausente = post sin serie (normal). Clave PRESENTE pero
++            # vacía ('series:' o 'series: ""') = casi seguro un typo en el id:
++            # fallar claro en vez de ignorar en silencio (ticket py7).
++            # La búsqueda se acota al frontmatter: una línea 'series:' suelta
++            # en el cuerpo (ejemplo YAML en un code fence) no es la clave.
++            if sed -n '2,/^---/{/^---/d;p}' "$post" | grep -q '^series:'; then
++                echo "Error: series vacía en ${post} (la clave series: existe sin valor)" >&2
++                return 1
++            fi
++            continue
++        fi
+         if ! [[ "$series" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+             echo "Error: series inválida '${series}' en ${post} (se espera kebab-case: ^[a-z0-9]+(-[a-z0-9]+)*\$)" >&2
+             return 1
+diff --git i/scripts/test_series.sh w/scripts/test_series.sh
+index 8a11aaf..bfb3ace 100755
+--- i/scripts/test_series.sh
++++ w/scripts/test_series.sh
+@@ -407,4 +407,41 @@ CONTENT_DIR="${D14B}/content" OUTPUT_DIR="${D14B}/public" TEMPLATE_DIR="$TPL14B"
+ grep -q 'Serie {{no-existe}} y {{no-existe}} Y' "${D14B}/public/es/posts/uno.html" \
+     || fail "un marcador desconocido (repetido) no quedó literal: $(grep 'series-name' "${D14B}/public/es/posts/uno.html")"
+ 
++# --- 15. Clave series: presente pero vacía falla el build (no se ignora) ---
++# Un 'series:' sin valor (o 'series: ""') debe fallar claro: un typo en el id
++# no puede salir del loop de series en silencio (ticket py7, EDGE-002).
++expect_series_build_fails() {  # <dir> <linea-series> <descripcion>
++    local dir="$1" series_line="$2" label="$3"
++    mkdir -p "${dir}/content/es"
++    { printf '%s\n' --- 'title: "Uno"' 'date: 2026-01-01' 'lang: es' "$series_line" --- '' 'Contenido.'
++    } > "${dir}/content/es/2026-01-01-uno.md"
++    if CONTENT_DIR="${dir}/content" OUTPUT_DIR="${dir}/public" TEMPLATE_DIR="$TPL" \
++        ./scripts/build.sh build > "${dir}/build.log" 2>&1; then
++        fail "el build debió fallar con ${label}"
++    fi
++    grep -F 'series vacía en' "${dir}/build.log" > /dev/null \
++        || fail "el error de serie vacía no es claro: $(tail -3 "${dir}/build.log")"
++    grep -qF "${dir}/content/es/2026-01-01-uno.md" "${dir}/build.log" \
++        || fail "el error no nombra el archivo: $(tail -3 "${dir}/build.log")"
++}
++
++# 15a. 'series:' desnudo.
++expect_series_build_fails "${TMP}/dir15a" 'series:' "'series:' sin valor"
++
++# 15b. 'series: ""' con comillas vacías.
++expect_series_build_fails "${TMP}/dir15b" 'series: ""' "'series: \"\"'"
++
++# 15c. Control del falso positivo: una línea 'series:' SUELTA en el cuerpo
++# (ejemplo YAML en un code fence) no es la clave — el post compila sin serie.
++D15C="${TMP}/dir15c"; mkdir -p "${D15C}/content/es"
++{
++    printf '%s\n' --- 'title: "Uno"' 'date: 2026-01-01' 'lang: es' --- ''
++    printf '%s\n' 'Ejemplo de frontmatter:' '' '```yaml' 'series: mi-serie' 'series:' '```' '' 'Cuerpo.'
++} > "${D15C}/content/es/2026-01-01-uno.md"
++CONTENT_DIR="${D15C}/content" OUTPUT_DIR="${D15C}/public" TEMPLATE_DIR="$TPL" \
++    ./scripts/build.sh build > "${D15C}/build.log" 2>&1 \
++    || fail "una mención de series: en el cuerpo rompió el build: $(tail -3 "${D15C}/build.log")"
++grep -qF 'series vacía' "${D15C}/build.log" \
++    && fail "falso positivo: 'series:' del cuerpo disparó 'series vacía'"
++
+ echo "Series OK"

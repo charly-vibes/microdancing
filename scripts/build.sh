@@ -586,23 +586,42 @@ build_feed() {
         summary=$(post_summary "$post" 40 "$title")
         [ -n "$summary" ] || summary="$title"
 
+        # Categoría de serie para el feed: nombre visible de la serie del post
+        # (series_title no depende de los arrays SERIES_*: build_feed corre
+        # fuera del loop de idiomas y éstos se resetean en cada series_prepare).
+        local cat_name=""
+        local sid
+        sid=$(yaml_get "$post" "series")
+        if [ -n "$sid" ]; then
+            cat_name=$(series_title "$lang" "$sid")
+            cat_name="${cat_name//$'\t'/ }"
+        fi
+
         # Los campos del registro se separan por tabuladores: no pueden contener tabs.
         title="${title//$'\t'/ }"
         summary="${summary//$'\t'/ }"
 
-        rows+=("${date}"$'\t'"${filename}"$'\t'"${title}"$'\t'"${summary}"$'\t'"${pubdate}")
+        rows+=("${date}"$'\t'"${filename}"$'\t'"${title}"$'\t'"${summary}"$'\t'"${pubdate}"$'\t'"${cat_name}")
     done
 
     local items=""
-    local date filename title summary pubdate link
-    while IFS=$'\t' read -r date filename title summary pubdate; do
+    local date filename title summary pubdate link cat_name
+    # Host de site-url para el domain de <category> (sin scheme ni path).
+    local cat_host
+    cat_host=$(printf '%s' "$site_url" | sed -E 's#^[A-Za-z][A-Za-z0-9+.-]*://##; s#/.*$##')
+    while IFS=$'\t' read -r date filename title summary pubdate cat_name; do
         [ -n "$filename" ] || continue
         link="${site_url}${BASE_PATH}/${lang}/posts/${filename}.html"
+        local category=""
+        if [ -n "$cat_name" ]; then
+            category=$'\n      <category domain="'"${cat_host}"'">'"$(xml_escape "$cat_name")"'</category>'
+        fi
         items+="$(render_template "${TEMPLATE_DIR}/rss-item.xml" \
             "title=$(xml_escape "$title")" \
             "link=$(xml_escape "$link")" \
             "pubdate=$(xml_escape "$pubdate")" \
-            "description=$(xml_escape "$summary")")
+            "description=$(xml_escape "$summary")" \
+            "category=${category}")
 "
     done < <(printf '%s\n' ${rows[@]+"${rows[@]}"} | sort -t$'\t' -k1,1r)
 

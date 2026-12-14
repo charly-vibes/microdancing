@@ -3,5 +3,5 @@
       <link>{{link}}</link>
       <guid isPermaLink="true">{{link}}</guid>
       <pubDate>{{pubdate}}</pubDate>
-      <description>{{description}}</description>
+      <description>{{description}}</description>{{category}}
     </item>

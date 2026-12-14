@@ -58,9 +58,18 @@ for lang in ("es", "en"):
         check(guid == link, f"{feed}: guid no coincide con link: {guid!r}")
         check(bool(pubdate), f"{feed}: item sin pubDate: {title!r}")
         check(bool(pubdate) and re.match(
+
             r"^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} 00:00:00 \+0000$", pubdate),
             f"{feed}: pubDate no está en formato RFC 822: {pubdate!r}")
         check(bool(desc), f"{feed}: item sin description: {title!r}")
+
+    # Invariante: toda <category> presente declara el host de site-url.
+    host = re.sub(r"^[A-Za-z][A-Za-z0-9+.-]*://", "", site).split("/")[0]
+    for item in items:
+        cat = item.find("category")
+        if cat is not None:
+            check(cat.get("domain") == host,
+                  f"{feed}: category con domain inesperado: {cat.get('domain')!r} (esperado {host!r})")
 
     # Descubrimiento del feed en la página índice
     index = os.path.join(public, lang, "index.html")
@@ -109,6 +118,28 @@ printf -- '---\ntitle: "Con\ttabulador"\ndate: 2026-01-02\n---\n\n# Con tabulado
 printf -- '---\ntitle: "Solo encabezado"\ndate: 2026-01-03\n---\n# Solo encabezado\n' \
     > "${FIX}/es/2026-01-03-solo-encabezado.md"
 
+cat > "${FIX}/es/2026-01-04-serie-a.md" <<'EOF'
+---
+title: "Serie A"
+date: 2026-01-04
+series: nombre-serie
+series_order: 1
+---
+
+Contenido de la parte A.
+EOF
+
+cat > "${FIX}/es/2026-01-05-serie-b.md" <<'EOF'
+---
+title: "Serie B"
+date: 2026-01-05
+series: nombre-serie
+series_order: 2
+---
+
+Contenido de la parte B.
+EOF
+
 CONTENT_DIR="$FIX" OUTPUT_DIR="${OUT}/fx" BASE_PATH="$BASE" ./scripts/build.sh build > "${OUT}/fixtures.log" 2>&1
 
 python3 - "${OUT}/fx/es/rss.xml" <<'PY'
@@ -134,6 +165,23 @@ heading = items.get("Solo encabezado")
 if heading is not None:
     check((heading.findtext("description") or "") == "Solo encabezado",
           "un post sin prosa debe usar el título como descripción")
+# Categoría de serie: items con serie la llevan (fallback capitalizado); los
+# items sin serie no la llevan.
+for t in ("Serie A", "Serie B"):
+    it = items.get(t)
+    check(it is not None, f"falta el item {t}")
+    if it is not None:
+        cat = it.find("category")
+        check(cat is not None, f"{t}: item con serie sin <category>")
+        if cat is not None:
+            check(cat.get("domain") == "charly-vibes.github.io",
+                  f"{t}: domain de category inesperado: {cat.get('domain')!r}")
+            check(cat.text == "Nombre Serie",
+                  f"{t}: texto de category inesperado: {cat.text!r}")
+for t, it in items.items():
+    if t not in ("Serie A", "Serie B"):
+        check(it.find("category") is None,
+              f"{t}: item sin serie lleva <category>")
 # El XML crudo debe llevar los caracteres escapados (& no puede ir suelto)
 check("<números>" not in raw, "el XML crudo contiene '<' sin escapar")
 check("&amp; más" in raw, "el XML crudo no escapa el ampersand")
@@ -144,6 +192,43 @@ if errors:
         print(f"  - {e}")
     sys.exit(1)
 print("Casos límite OK: escapado, tabuladores y posts sin prosa.")
+PY
+
+# --- 2b. El texto de category se escapa como XML ----------------------------
+# Con la clave series-<id> en el metadata, el nombre visible viaja al feed:
+# una serie con & y <> debe producir XML válido.
+TPLFX="${OUT}/tpl-fx"
+cp -R "${ROOT}/templates" "${TPLFX}"
+printf '%s\n' 'series-nombre-serie: "Serie & <Prueba>"' >> "${TPLFX}/metadata-es.yaml"
+CONTENT_DIR="$FIX" OUTPUT_DIR="${OUT}/fx2" BASE_PATH="$BASE" TEMPLATE_DIR="${TPLFX}" \
+    ./scripts/build.sh build > "${OUT}/fixtures2.log" 2>&1
+
+python3 - "${OUT}/fx2/es/rss.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+
+feed = sys.argv[1]
+raw = open(feed, encoding="utf-8").read()
+root = ET.fromstring(raw)
+cats = [c for i in root.find("channel").findall("item") for c in i.findall("category")]
+errors = []
+
+def check(cond, msg):
+    if not cond:
+        errors.append(msg)
+
+check(len(cats) == 2, f"se esperaban 2 <category> y hay {len(cats)}")
+for c in cats:
+    check(c.text == "Serie & <Prueba>",
+          f"texto de category inesperado: {c.text!r}")
+check("&amp; " in raw, "el XML crudo no escapa el ampersand de la category")
+check("<Prueba>" not in raw, "el XML crudo contiene '<' sin escapar")
+
+if errors:
+    print("FALLAS (escape de category):")
+    for e in errors:
+        print(f"  - {e}")
+    sys.exit(1)
+print("Escape de category OK.")
 PY
 
 # --- 3. Errores: deben fallar con mensaje claro ------------------------------

@@ -37,6 +37,10 @@ El build genera un feed RSS 2.0 por idioma, sin dependencias extra (bash + pando
 La plantilla del feed vive en `templates/rss.xml` (canal) y `templates/rss-item.xml`
 (cada item).
 
+Los posts que pertenecen a una serie llevan `<category domain="<host de site-url>">
+Nombre de la serie</category>` (elemento estándar de RSS 2.0, escapado como XML);
+los posts sin serie no llevan la etiqueta.
+
 Configuración (en `templates/metadata-{es,en}.yaml`):
 
 | Clave | Para qué sirve |

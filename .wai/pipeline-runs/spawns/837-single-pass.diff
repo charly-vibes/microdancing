@@ -1,0 +1,62 @@
+diff --git i/scripts/build.sh w/scripts/build.sh
+index df56d23..d5c6e18 100755
+--- i/scripts/build.sh
++++ w/scripts/build.sh
+@@ -51,25 +51,43 @@ xml_escape() {
+ 
+ # Sustituye marcadores {{clave}} en una plantilla.
+ # Los valores viajan por el entorno: awk y sed interpretan & y \ como escapes,
+-# y un valor multilínea rompe el comando de sed.
++# y un valor multilínea rompe el comando de sed. Los pares viajan indexados
++# como K0/V0... (los keys llevan '-', no son nombres de env válidos).
++#
++# UNA sola pasada (ticket 837): el escaneo avanza left-to-right sobre el texto
++# original y lo insertado por un valor queda en el buffer de salida, nunca se
++# re-escanea — un valor que contiene {{otra-clave}} no se expande. Un marcador
++# desconocido queda literal.
+ render_template() {
+     local file="$1"
+     shift
+-    local out
+-    out=$(cat "$file")
+-    local pair key value
++    local env_args=("RN=$#") i=0 pair
+     for pair in "$@"; do
+-        key="${pair%%=*}"
+-        value="${pair#*=}"
+-        out=$(KEY="$key" VALUE="$value" awk '{
+-            k = ENVIRON["KEY"]; v = ENVIRON["VALUE"];
+-            line = $0
+-            while ((i = index(line, "{{" k "}}")) > 0)
+-                line = substr(line, 1, i - 1) v substr(line, i + length(k) + 4)
+-            print line
+-        }' <<< "$out")
++        env_args+=("K$i=${pair%%=*}" "V$i=${pair#*=}")
++        i=$((i + 1))
+     done
+-    printf '%s' "$out"
++    env "${env_args[@]}" awk '
++        BEGIN {
++            for (n = 0; n < ENVIRON["RN"]; n++)
++                MAP[ENVIRON["K" n]] = ENVIRON["V" n]
++        }
++        {
++            line = $0; out = ""
++            while ((i = index(line, "{{")) > 0) {
++                j = index(substr(line, i), "}}")
++                if (j == 0) { out = out line; line = ""; break }
++                key = substr(line, i + 2, j - 3)
++                if (key in MAP) {
++                    out = out substr(line, 1, i - 1) MAP[key]
++                    line = substr(line, i + j + 1)
++                } else {
++                    out = out substr(line, 1, i + 1)  # "{{" literal
++                    line = substr(line, i + 2)
++                }
++            }
++            print out line
++        }
++    ' <<< "$(cat "$file")"
+ }
+ 
+ # Abreviatura del día de la semana (RFC 822: Mon, Tue, ...) calculada sin depender

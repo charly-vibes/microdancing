@@ -1,0 +1,7 @@
+Hecho:
+
+- `git checkout -- scripts/build.sh` + `git apply .wai/pipeline-runs/spawns/837-single-pass.diff` → aplicado sin conflictos.
+- `bash scripts/test_series.sh` → `Series OK`, exit **0**.
+- `bash scripts/test_feed.sh` → termina en `FEED_EXIT=0` (todos los checks OK), exit **0**.
+
+No se editó nada más.

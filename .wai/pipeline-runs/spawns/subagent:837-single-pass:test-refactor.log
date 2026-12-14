@@ -1,0 +1,4 @@
+Verificación completada sin editar nada:
+
+- `bash scripts/test_series.sh` → salida `Series OK`, `EXIT=0` ✅
+- No hay diff nuevo del refactor no-op (los cambios en `scripts/build.sh` y `scripts/test_series.sh` ya existían en el working tree de los pasos previos).

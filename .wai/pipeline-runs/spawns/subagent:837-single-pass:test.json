@@ -1,0 +1,12 @@
+{
+  "session": "subagent:837-single-pass:test",
+  "pid": 1625039,
+  "log_path": "/var/home/sasha/para/areas/dev/gh/charly/microdancing/.wai/pipeline-runs/spawns/subagent:837-single-pass:test.log",
+  "prompt": "En el repo hay un diff sin aplicar en .wai/pipeline-runs/spawns/837-single-pass.diff (solo toca scripts/build.sh, funcion render_template). IMPORTANTE: git checkout -- scripts/build.sh para revertir el archivo a HEAD, luego git apply .wai/pipeline-runs/spawns/837-single-pass.diff, y correr: bash scripts/test_series.sh (debe terminar 'Series OK' exit 0) y bash scripts/test_feed.sh (debe terminar OK). Reporta ambos exits. No edites nada más.",
+  "budget_minutes": 15,
+  "started_at": "2026-12-14T20:41:53.732632282+00:00",
+  "lane": "test",
+  "run_id": "tdd-ro5-2026-12-14-microdancing-837-render-template-sustituye-en-pasadas-sucesivas-inyeccion-de-plantilla",
+  "step_id": "green",
+  "model": null
+}

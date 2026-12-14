@@ -372,4 +372,39 @@ grep -q 'href="../assets/style.css"' "$idx1" \
 grep -q '<title>microdancing</title>' "$idx1" \
     || fail "el índice cambió su <title>"
 
+# --- 14. render_template es de una sola pasada (sin inyección) -------------
+# Un valor insertado que contiene {{otra-clave}} NO debe expandirse en una
+# pasada posterior: el texto reemplazado nunca se re-escanea (ticket 837).
+D14="${TMP}/dir14"; mkdir -p "${D14}"
+TPL14="${TMP}/templates-single-pass"
+cp -R "$TPL" "$TPL14"
+printf '%s\n' 'series-inyeccion: "Serie {{series-part}} X"' >> "${TPL14}/metadata-es.yaml"
+mkpost "$D14" es uno "Uno" inyeccion 1 2026-01-01
+mkpost "$D14" es dos "Dos" inyeccion 2 2026-01-02
+CONTENT_DIR="${D14}/content" OUTPUT_DIR="${D14}/public" TEMPLATE_DIR="$TPL14" \
+    ./scripts/build.sh build > "${D14}/build.log" 2>&1 \
+    || fail "el build falló con marcador en el título de serie: $(tail -5 "${D14}/build.log")"
+
+uno14="$(cat "${D14}/public/es/posts/uno.html")"
+# 14a. El título viaja literal, sin expandir el marcador que contiene.
+grep -q '<p class="series-name">Serie {{series-part}} X</p>' <<< "$uno14" \
+    || fail "el título de serie no quedó literal: $(grep 'series-name' <<< "$uno14")"
+# 14b. La etiqueta de parte aparece exactamente una vez (en series-part).
+[ "$(grep -c 'Parte 1 de 2' <<< "$uno14")" = "1" ] \
+    || fail "el marcador del título se expandió: 'Parte 1 de 2' aparece $(grep -c 'Parte 1 de 2' <<< "$uno14") veces"
+
+# 14c. Un marcador desconocido en un valor queda literal (no se consume),
+# incluso repetido en la misma línea (regression guard del while del escaneo).
+D14B="${TMP}/dir14b"; mkdir -p "${D14B}"
+TPL14B="${TMP}/templates-unknown"
+cp -R "$TPL" "$TPL14B"
+printf '%s\n' 'series-otra: "Serie {{no-existe}} y {{no-existe}} Y"' >> "${TPL14B}/metadata-es.yaml"
+mkpost "$D14B" es uno "Uno" otra 1 2026-01-01
+mkpost "$D14B" es dos "Dos" otra 2 2026-01-02
+CONTENT_DIR="${D14B}/content" OUTPUT_DIR="${D14B}/public" TEMPLATE_DIR="$TPL14B" \
+    ./scripts/build.sh build > "${D14B}/build.log" 2>&1 \
+    || fail "el build falló con marcador desconocido: $(tail -5 "${D14B}/build.log")"
+grep -q 'Serie {{no-existe}} y {{no-existe}} Y' "${D14B}/public/es/posts/uno.html" \
+    || fail "un marcador desconocido (repetido) no quedó literal: $(grep 'series-name' "${D14B}/public/es/posts/uno.html")"
+
 echo "Series OK"

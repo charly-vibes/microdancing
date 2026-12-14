@@ -1,0 +1,10 @@
+The changes described in `/tmp/x6n5-green.diff` are already applied in the working tree (the diff is byte-for-byte identical to `git diff`), and `just ci` passes end to end:
+
+- `test_feed` — RSS OK
+- `test_a11y` — ✓
+- `test_newsletter` — OK
+- `build` — complete
+- `test_scaffold` — OK
+- `test_series` — Series OK (includes new index series-tag cases)
+
+**GREEN confirmed**

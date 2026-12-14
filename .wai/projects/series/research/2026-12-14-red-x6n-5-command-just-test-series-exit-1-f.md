@@ -1,0 +1,5 @@
+---
+tags: [pipeline-run:tdd-ro5-2026-12-14-publicar-serie-resonant-coding, pipeline-step:red]
+---
+
+RED x6n.5: command='just test-series' -> exit 1. Falla esperada: 'FAIL: el índice de es no muestra la serie en las 2 tarjetas' con series-tag=NONE en ambas tarjetas (build_index no imprime la etiqueta de serie; comportamiento faltante, no breakage de setup: las secciones 1-11 siguen en verde). Evidencia roja adicional (greps literales del AC sobre build real: just build + grep): public/es/posts/resonant-coding.html sin 'Parte 1 de 2', public/es/posts/resonant-coding-guia.html sin 'Parte 2 de 2', public/en/posts/resonant-coding.html sin 'Part 1 of 2', public/en/posts/resonant-coding-guide.html sin 'Part 2 of 2'; public/{es,en}/index.html con 0 series-tag. Agregado en este paso: secciones 12 (card_info: la tarjeta del índice muestra <p class=series-tag>Titulo</p> texto plano, exactamente 1 enlace por tarjeta, etiqueta derivada 'Compartida' en en para serie de una parte, tarjetas de posts sin serie sin etiqueta) en scripts/test_series.sh.

@@ -1,0 +1,13 @@
+run_id: tdd-ro5-2026-12-14-publicar-serie-resonant-coding
+pipeline: tdd-ro5
+topic: publicar serie resonant coding
+created_at: '2026-12-14T15:02:28.650709559+00:00'
+current_step: 9
+approvals:
+  ship-close: '2026-12-14T15:13:49.169783985+00:00'
+epic: null
+child_issues: []
+child_runs: []
+handoff_artifact: null
+bypasses: []
+degraded: null

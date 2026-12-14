@@ -1,0 +1,10 @@
+`just ci` pasa en verde with the refactor diff applied.
+
+- `test` (RSS): OK — feeds válidos, casos límite de escapado, errores de fechas.
+- `test-a11y`: OK.
+- `test-newsletter`: OK — edición, simulación, secret, ledger.
+- `build`: OK — 10 posts + índices + RSS generados.
+- `test-scaffold`: OK.
+- `test-series`: OK.
+
+The diff (`/tmp/x6n5-refactor.diff`) is already reflected in `scripts/build.sh`: `build_index` now uses `html_escape` for `title`/`summary` and emits the plain-text `series-tag` from `SERIES_TITLE` using the shared `series_prepare` path.

@@ -1,0 +1,12 @@
+{
+  "session": "test-green-x6n4",
+  "pid": 340344,
+  "log_path": "/var/home/sasha/para/areas/dev/gh/charly/microdancing/.wai/pipeline-runs/spawns/test-green-x6n4.log",
+  "prompt": "/tmp/x6n4-green.diff just test && just ci",
+  "budget_minutes": 30,
+  "started_at": "2026-12-14T15:35:29.068085364+00:00",
+  "lane": "test",
+  "run_id": "tdd-ro5-2026-12-14-category-de-serie-en-feed-rss",
+  "step_id": "green",
+  "model": null
+}

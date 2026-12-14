@@ -1,0 +1,13 @@
+run_id: tdd-ro5-2026-12-14-category-de-serie-en-feed-rss
+pipeline: tdd-ro5
+topic: category de serie en feed rss
+created_at: '2026-12-14T15:32:01.426570990+00:00'
+current_step: 9
+approvals:
+  ship-close: '2026-12-14T16:22:16.168445809+00:00'
+epic: null
+child_issues: []
+child_runs: []
+handoff_artifact: null
+bypasses: []
+degraded: null

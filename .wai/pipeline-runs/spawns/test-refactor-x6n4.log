@@ -1,0 +1,12 @@
+Verificado el diff `/tmp/x6n4-green.diff` (category de serie en feed RSS) tal como está en el working tree:
+
+```
+just test → ./scripts/test_feed.sh
+RSS OK: feeds válidos, items completos y links de descubrimiento presentes.
+Casos límite OK: escapado, tabuladores y posts sin prosa.
+Escape de category OK.
+Errores OK: fechas inválidas fallan con mensaje explícito.
+EXIT: 0
+```
+
+VERDICT: PASS — los 3 asserts nuevos pasan (category con `domain` = host de `site-url`, texto capitalizado vía fallback `series_title`, ausencia en items sin serie, y escape XML con `&`/`<>`).

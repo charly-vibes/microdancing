@@ -1,0 +1,12 @@
+{
+  "session": "test-refactor-x6n4",
+  "pid": 454528,
+  "log_path": "/var/home/sasha/para/areas/dev/gh/charly/microdancing/.wai/pipeline-runs/spawns/test-refactor-x6n4.log",
+  "prompt": "/tmp/x6n4-green.diff just test",
+  "budget_minutes": 30,
+  "started_at": "2026-12-14T15:40:21.239635043+00:00",
+  "lane": "test",
+  "run_id": "tdd-ro5-2026-12-14-category-de-serie-en-feed-rss",
+  "step_id": "refactor",
+  "model": null
+}

@@ -60,3 +60,36 @@
   [branch]   - x6n.3 y x6n.4 están diferidos a propósito hasta que haya una segunda parte publicada.
   [branch]   - x6n.6 espera una decisión del autor sobre el directorio drafts/ y la receta just publish.
   [branch]   Previous entry: none (tema nuevo).
+- 2026-12-14T18:37:17Z [id:f794a3c80bcd09d3d12152c7a5f05bd0f7ae0129c1da0a1a08b6f8700a87c3c5] (#microdancing-series-epic) Format: 1
+  2026-12-14T18:35:00Z [branch#microdancing-series-epic]
+  Repo: cv/charly-vibes/microdancing · Branch: main · HEAD: 5a1e2b2 · Session: current
+  
+  Task: Completar la épica microdancing-x6n (series de posts: agrupar posts que comparten un tema).
+  
+  Objective: cerrar los 6 hijos de la épica (scaffold, frontmatter+nav, publicar la serie real, página de serie, category RSS, decisión drafts/publish) y dejar el sitio desplegado.
+  
+  Phase: commit (épica cerrada, pusheado, CI verde). Nada en vuelo.
+  
+  Current state: HEAD 5a1e2b2, worktree limpio, push ya hecho — main sincronizado con origin/main (0 commits de diferencia). CI remoto verde tras el push: Deploy Blog y Accessibility audit success (run 49358896768/784). Los 6 hijos de microdancing-x6n cerrados; la épica misma cerrada en bd. Cada ticket de hoy (x6n.5, x6n.3, x6n.4, x6n.6) corrió su propio pipeline tdd-ro5 completo (rojo→verde→refactor con testers distintos→RO5U pass 0 críticos/0 altos→ledger→ship-close aprobado) y terminó en un commit separado:
+  - x6n.5 26c7125: frontmatter series/series_order en los 4 posts de Resonant Coding, etiqueta en tarjetas, llms.txt, README ## Series.
+  - x6n.3 3f715a6: página de serie por idioma public/<lang>/series/<id>.html, template index parametrizado, pass-to-pass byte-idéntico.
+  - x6n.4 bc34af7: <category> de serie en el feed RSS con domain del host, escape XML.
+  - x6n.6 a68e03f: decisión HITL del autor (opción 2) — recetas publish/drafts eliminadas del justfile, flujo documentado en README.
+  - 8e8d721: cierre de la épica en bd.
+  
+  Next action (exact): no hay próximo paso obligatorio de esta épica. Si se retoma trabajo en el repo: bd ready para ver los pendientes sueltos (no forman parte de esta épica): microdancing-a82 (P1, auditoría manual de accesibilidad con navegador/lector de pantalla real — requiere entorno que esta sesión no tiene), microdancing-5yk (P2, cuenta Buttondown + secret + dominio), y P3 chicos (837 render_template multi-pasada, 8pp extraer series_prepare a scripts/series.py, py7 series vacía ignorada en silencio, hxu just preview apunta a ruta que el build no genera, dnr README front-door standard). microdancing-xya vive en otro repo.
+  
+  Decisions / constraints / authorization limits:
+  - x6n.6: decisión del autor registrada y ejecutada (opción 2, sin drafts/).
+  - Push de los 12 commits de la sesión ya autorizado y ejecutado; cualquier push futuro requiere nueva autorización explícita.
+  - a82 y 5yk siguen bloqueados por falta de entorno/cuenta real (navegador+lector de pantalla, cuenta Buttondown) — no son resolubles sin intervención humana directa.
+  
+  Ticket ownership: ningún ticket en progreso ni claimed en esta rama (bd list --status in_progress vacío). microdancing-x6n y sus 6 hijos cerrados. Pendientes abiertos: a82, 5yk, 837, 8pp, py7, hxu, dnr, xya (xya en otro repo).
+  
+  Validation: just ci exit 0 localmente en cada ticket y en el hook pre-push final (test-scaffold, test-series, build, + resto de suites); gh run list confirma Deploy Blog y Accessibility audit success tras el push.
+  
+  Unresolved findings / blockers: ninguno nuevo. .beads/issues.jsonl fresco (verificado con export + diff antes de cada commit).
+  
+  References: README.md (secciones Series, Borradores, RSS), llms.txt, .wai/projects/series/handoffs/2026-12-14-session-end.md (handoff detallado con tabla de commits).
+  
+  Previous entry: none (nuevo topic de cierre de épica; el topic anterior microdancing-accesibilidad-newsletter queda para ese tema separado).

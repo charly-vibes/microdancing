@@ -1,0 +1,10 @@
+`just ci` passed on the working tree (which already has the diff applied):
+
+- feeds / RSS OK
+- a11y OK
+- newsletter OK
+- build OK (11 pages + 3 feeds)
+- scaffold OK
+- series OK
+
+Todo verde.

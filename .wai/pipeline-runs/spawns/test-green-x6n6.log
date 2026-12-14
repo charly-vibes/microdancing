@@ -1,0 +1,13 @@
+Both succeeded — the diff is already applied in the working tree (the 4 modified files match it).
+
+**`just test-scaffold`** → `Scaffold OK` (exit 0)
+- Sections 1–7 pass
+- New section 8 verifies: no `publish`/`drafts` recipes in `just --list`, no `drafts/` reference in `justfile`, and `README.md` documents borradores
+
+**`just --summary`**
+```
+build build-feed build-index build-post check-deps ci clean default list new
+preview serve test test-a11y test-newsletter test-scaffold test-series watch
+```
+
+`publish` and `drafts` are gone from the recipe list, as intended by x6n.6 (opción 2).

@@ -1,0 +1,13 @@
+run_id: tdd-ro5-2026-12-14-decidir-drafts-y-just-publish
+pipeline: tdd-ro5
+topic: decidir drafts y just publish
+created_at: '2026-12-14T16:53:54.651663217+00:00'
+current_step: 9
+approvals:
+  ship-close: '2026-12-14T18:08:00.445558579+00:00'
+epic: null
+child_issues: []
+child_runs: []
+handoff_artifact: null
+bypasses: []
+degraded: null

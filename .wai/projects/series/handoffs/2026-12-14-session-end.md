@@ -1,37 +1,62 @@
 ---
 date: 2026-12-14
 project: series
-phase: research
+phase: design
 ---
 
 # Session Handoff
 
 ## What Was Done
 
-- Completado **microdancing-x6n.5** (commit `26c7125`): serie Resonant Coding publicada en es/en — frontmatter `series`/`series_order` en los 4 posts, `series-resonant-coding` en metadata, etiqueta de serie texto plano en tarjetas del índice, llms.txt con sección Series (4 URLs), README con sección `## Series`. Run `tdd-ro5` completo (rojo→verde→refactor→RO5U pass 0C/0H/1M/3L→ledger) y cerrado.
-- **x6n.3 des-deferida** y rescopeada: la etiqueta de tarjeta del índice ya vive en x6n.5; queda página de serie por idioma + variable `page-h1`.
-- Épica `microdancing-x6n`: queda x6n.3 (página de serie), x6n.4 (RSS, aún deferred), x6n.6 (decisión HITL).
+<!-- Summary of completed work -->
 
 ## Key Decisions
 
-- El solapamiento del AC de x6n.5 con la etiqueta de tarjeta de x6n.3 se resolvió implementándola en x6n.5 y recortando x6n.3 (nota en el ticket).
-- Numeración posicional y "Parte N de M" reutilizados sin copy nuevo (HITL de x6n.5 satisfecho por el copy ya revisado en x6n.2).
+<!-- Decisions made and rationale -->
 
 ## Gotchas & Surprises
 
-- La primera aserción de la sección 12 del test falló por culpa del test, no del build: el índice de D2 también contiene una tarjeta CON serie (only-part). Se corrigió para verificar la tarjeta de `standalone` específicamente.
+<!-- What behaved unexpectedly? Non-obvious requirements? Hidden dependencies? -->
+
+## What Took Longer Than Expected
+
+<!-- Steps that needed multiple attempts. Commands that failed before the right one. -->
 
 ## Open Questions
 
-- x6n.6 espera decisión del autor sobre `drafts/` y `just publish` (3 opciones en el ticket).
+<!-- Unresolved questions -->
 
 ## Next Steps
 
-1. Pipeline para **x6n.3** (página de serie por idioma + page-h1).
-2. Des-defer **x6n.4** (categoría de serie en RSS) y su pipeline.
-3. **x6n.6**: pedir decisión HITL al autor, implementar la opción elegida, cerrar la épica.
+<!-- Prioritized list of what to do next -->
 
 ## Context
+
+### git_status
+
+```
+ M .wai/metrics/events.jsonl
+ M .wai/projects/series/.state
+?? .wai/pipeline-runs/spawns/test-green-x6n3.json
+?? .wai/pipeline-runs/spawns/test-green-x6n3.log
+?? .wai/pipeline-runs/spawns/test-refactor-x6n3.json
+?? .wai/pipeline-runs/spawns/test-refactor-x6n3.log
+?? .wai/pipeline-runs/tdd-ro5-2026-12-14-pagina-de-serie-por-idioma.yml
+?? .wai/projects/series/designs/2026-12-14-green-x6n-3-1-templates-index-html-title-pa.md
+?? .wai/projects/series/designs/2026-12-14-green-x6n-3-verificado-comandos-just-test-series.md
+?? .wai/projects/series/designs/2026-12-14-refactor-x6n-3-build-index-y-build-series-page-du.md
+?? .wai/projects/series/designs/2026-12-14-ship-x6n-3-commit-3f715a6-feat-series-pagina-d.md
+?? .wai/projects/series/plans/2026-12-14-plan-x6n-3-red-seccion-13-de-scripts-test-series.md
+?? .wai/projects/series/plans/2026-12-14-tags-pipeline-run-tdd-ro5-2026-12-14-pagina.md
+?? .wai/projects/series/research/2026-12-14-orient-x6n-3-pagina-de-serie-por-idioma-rescopea.md
+?? .wai/projects/series/research/2026-12-14-quality-ledger-x6n-3-pagina-de-serie-por-idioma.md
+?? .wai/projects/series/research/2026-12-14-red-x6n-3-command-just-test-series-fail-fa.md
+?? .wai/projects/series/research/2026-12-14-ro5u-fixes-x6n-3-m1-corregido-readme-series-d.md
+?? .wai/projects/series/research/2026-12-14-ro5u-fixes-x6n-3-paso-fix-review-el-fix-m1-ya-e.md
+?? .wai/projects/series/reviews/2026-12-14-ro5u-x6n-3-5-pasadas-sobre-el-diff-del-run-build-2.md
+?? .wai/projects/series/reviews/2026-12-14-ro5u-x6n-3-5-pasadas-sobre-el-diff-del-run-build.md
+?? .wai/resources/pipelines/.last-run
+```
 
 ### open_issues
 
@@ -39,12 +64,18 @@ phase: research
 ○ microdancing-a82 P1 Verificar accesibilidad con navegador y lector de pantalla reales
 ○ microdancing-5yk P2 Configurar Buttondown y dominio de envío del newsletter
 ○ microdancing-x6n P2 [epic] Series de posts: agrupar posts que comparten un tema
-├── ○ microdancing-x6n.3 P3 Página de serie por idioma reutilizando templates/index.html (rescopeada)
-├── ○ microdancing-x6n.6 P3 Decidir que pasa con la receta just publish y el directorio drafts/
+└── ○ microdancing-x6n.6 P3 Decidir que pasa con la receta just publish y el directorio drafts/
 ○ microdancing-837 P3 [bug] render_template sustituye en pasadas sucesivas (inyeccion de plantilla)
 ○ microdancing-8pp P3 series: extraer series_prepare a scripts/series.py cuando haya segundo consumidor
 ○ microdancing-dnr P3 docs: apply README front-door standard v0.4 (§5.1)
 ○ microdancing-hxu P3 [bug] just preview apunta a public/posts/... (ruta que el build no genera)
 ○ microdancing-py7 P3 [bug] series: una clave series: vacia se ignora en silencio
 ○ microdancing-xya P3 Auditar accesibilidad del sitio portfolio charly-vibes.github.io
+
+--------------------------------------------------------------------------------
+Total: 10 issues (10 open, 0 in progress)
+
+Status: ○ open  ◐ in_progress  ● blocked  ✓ closed  ❄ deferred
+Priority: P0–P4 (label only; not a status icon)
 ```
+

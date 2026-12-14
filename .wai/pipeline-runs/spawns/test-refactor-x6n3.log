@@ -1,0 +1,10 @@
+`just ci` passed (exit 0) against the working tree with `/tmp/x6n3-refactor.diff` applied:
+
+- Build complete (posts, indexes, series pages `es/series/resonant-coding.html` and `en/series/resonant-coding.html`, RSS feeds)
+- `test_feed.sh`: OK
+- `test_a11y.sh`: OK
+- `test_newsletter.sh`: OK
+- `test_scaffold.sh`: OK
+- `test_series.sh`: OK
+
+All refactor tests green.

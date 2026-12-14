@@ -1,0 +1,9 @@
+`just ci` passed (exit 0) with the diff applied:
+
+- check-deps OK
+- `test` (RSS): feeds, edge cases, error cases OK
+- `test-a11y` OK
+- `test-newsletter` OK
+- `build` OK — includes new pages `public.tmp/{es,en}/series/resonant-coding.html`
+- `test-scaffold` OK
+- `test-series` OK (all section 13 checks: series pages, index byte-structure pass-to-pass)

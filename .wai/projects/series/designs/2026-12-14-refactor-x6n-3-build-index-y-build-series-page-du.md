@@ -1,0 +1,5 @@
+---
+tags: [pipeline-run:tdd-ro5-2026-12-14-pagina-de-serie-por-idioma, pipeline-step:refactor]
+---
+
+REFACTOR x6n.3: build_index y build_series_page duplicaban (a) la carga de metadata del idioma (nav-home/site-title/description/nav-label/skip-link/footer con defaults) y (b) el armado de la tarjeta del indice (title fallback, summary 30 palabras, escape, h2-enlace + date + series-tag + summary). Extraido a load_site_vars <lang> (variables globales SITE_*) y post_card_html <post> <slug> <href> [series_tag] (imprime la tarjeta; el 4to arg opcional emite la etiqueta series-tag solo en el indice, la pagina de serie lista su propia serie y no la necesita). Gotcha del refactor: $(...) recorta los newlines finales de la salida, las tarjetas quedaban pegadas en una linea — se agrega newline explicito $'\n' en ambos llamadores, detectado por el pass-to-pass doble-build (indice dejaba de ser byte-idéntico). Verificacion: diff doble build (HEAD vs arbol actual) — posts es/en identicos, es+en index.html identicos, index raiz identico; just ci exit 0 (13 secciones de series + a11y + feed + scaffold + newsletter). Diff: /tmp/x6n3-refactor.diff.

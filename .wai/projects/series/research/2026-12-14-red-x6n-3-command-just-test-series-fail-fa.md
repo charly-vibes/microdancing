@@ -1,0 +1,5 @@
+---
+tags: [pipeline-run:tdd-ro5-2026-12-14-pagina-de-serie-por-idioma, pipeline-step:red]
+---
+
+RED x6n.3: command='just test-series' -> FAIL: 'falta es/series/demo-serie.html'. Falla esperada por comportamiento faltante: build no genera public/<lang>/series/<id>.html (ninguna pagina de serie existe), no breakage de setup (secciones 1-12 en verde hasta llegar a la 13). Agregado en este paso: seccion 13 de scripts/test_series.sh con series_page_checks (existe pagina, 1 h1 visible sin visually-hidden con nombre de serie, nav aria-label, skip link #main, meta description >=10 chars, css ../../assets/style.css, <title> menciona la serie, una tarjeta por parte en orden de series_order con enlace ../posts/<slug>.html y 1 solo enlace, <time datetime>, extracto) aplicada a D1 es/demo-serie (2 partes), D2 en/solo-serie (1 parte), D3 compartida en es Y en (conteo por idioma), D12 es/parcial (1 parte con order 5); post sin serie sin pagina (en/series/standalone.html no existe); pass-to-pass del indice (h1 oculto microdancing, css ../assets/style.css, <title>microdancing</title>).

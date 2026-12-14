@@ -1,0 +1,12 @@
+El diff ya estaba aplicado exactamente en el working tree (`git apply --reverse --check` lo confirma; `git apply` directo fallaba porque los cambios ya estaban presentes).
+
+Verificación:
+
+```
+bash scripts/test_scaffold.sh
+...
+Scaffold OK
+EXIT=0
+```
+
+No edité nada más.

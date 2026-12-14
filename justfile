@@ -157,8 +157,22 @@ check-deps:
     @command -v python3 >/dev/null 2>&1 || { echo "Error: python3 no instalado (lo necesitan el build y los tests)"; exit 1; }
     @echo "Dependencias OK"
 
-# Previsualizar un post específico en el navegador
+# Previsualizar un post específico en el navegador. El build emite
+# {{ output_dir }}/<lang>/posts/<slug>.html: el idioma sale del directorio del
+# post y el slug es el nombre sin .ni fecha (igual que build.sh build_post).
 preview file: build
-    @xdg-open {{ output_dir }}/posts/$(basename {{ file }} .md).html 2>/dev/null || \
-     open {{ output_dir }}/posts/$(basename {{ file }} .md).html 2>/dev/null || \
-     echo "Abre manualmente: {{ output_dir }}/posts/$(basename {{ file }} .md).html"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    file="{{ file }}"
+    lang=$(basename "$(dirname "$file")")
+    case " {{ langs }} " in
+        *" ${lang} "*) ;;
+        *) echo "Error: no se pudo determinar el idioma de '${file}' (se espera content/posts/<lang>/<archivo>.md)" >&2
+           exit 1 ;;
+    esac
+    slug=$(basename "$file" .md)
+    slug="${slug#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}"
+    target="{{ output_dir }}/${lang}/posts/${slug}.html"
+    xdg-open "$target" 2>/dev/null || \
+     open "$target" 2>/dev/null || \
+     echo "Abre manualmente: $target"

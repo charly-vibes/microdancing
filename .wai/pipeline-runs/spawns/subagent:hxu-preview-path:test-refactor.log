@@ -1,0 +1,15 @@
+Verificado sin editar nada.
+
+```
+$ bash scripts/test_scaffold.sh
+./scripts/build.sh build
+./scripts/build.sh build
+./scripts/build.sh build
+Abre manualmente: /tmp/tmp.vGL30a810z/public/es/posts/probe.html
+Scaffold OK
+EXIT=0
+```
+
+La última línea es `Scaffold OK` y el exit code es 0. No se modificó ningún archivo.
+
+Nota de contexto: hay un run de pipeline activo (`tdd-ro5-2026-12-14-microdancing-hxu-fix-just-preview-path-public-lang-posts.yml`) y cambios sin commitear en el working tree (`justfile`, `scripts/test_scaffold.sh`, `.whisper/branches/main/notes.md`) más artefactos `.wai/` sin trackear. Si querés que cierre el paso del pipeline o haga commit, decime.

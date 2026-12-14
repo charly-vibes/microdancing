@@ -1,0 +1,5 @@
+---
+tags: [pipeline-run:tdd-ro5-2026-12-14-microdancing-hxu-fix-just-preview-path-public-lang-posts, pipeline-step:plan]
+---
+
+PLAN hxu: preview debe abrir el HTML que el build realmente emite. DESired: 'just preview content/posts/es/2026-01-01-slug.md' resuelve $OUTPUT_DIR/es/posts/slug.html (lang=basename(dirname(file)), slug=basename sin .md y sin prefijo YYYY-MM-DD-, igual que build.sh:370-372) e intenta abrirlo (xdg-open || open || echo 'Abre manualmente: <ruta>'). OUT OF SCOPE: no tocar build.sh, ni otros recipes. TESTS (en scripts/test_scaffold.sh, nueva seccion, con fake xdg-open/open en PATH que registran argv): (1) xdg-open fake exit 0 -> argv == $OUTPUT_DIR/es/posts/<slug>.html; (2) xdg-open exit 1 + open fake -> open recibe la misma ruta; (3) ambos fallan -> stdout tiene 'Abre manualmente:' + la ruta correcta. ROJO: la receta actual abre $OUTPUT_DIR/posts/<fecha>-<slug>.html (sin lang y con fecha). NARROW: bash scripts/test_scaffold.sh. FULL: just ci. FILES: justfile (receta preview), scripts/test_scaffold.sh.

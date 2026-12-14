@@ -2,8 +2,9 @@ run_id: tdd-ro5-2026-12-14-microdancing-py7-series-vacia-se-ignora-en-silencio
 pipeline: tdd-ro5
 topic: 'microdancing-py7: series vacia se ignora en silencio'
 created_at: '2026-12-14T20:50:24.493219783+00:00'
-current_step: 8
-approvals: {}
+current_step: 9
+approvals:
+  ship-close: '2026-12-14T21:05:16.057268707+00:00'
 epic: null
 child_issues: []
 child_runs: []

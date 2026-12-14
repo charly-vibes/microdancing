@@ -27,6 +27,15 @@ Verificación: `just test-series` (incluido en `just ci`), 12 secciones sobre bu
 
 ---
 
+## Borradores
+
+No hay directorio `drafts/` ni receta de publicación: los borradores se escriben
+directamente en `content/posts/<lang>/` (creados con `just new <lang> <slug>`,
+que valida slug, idioma y serie) y permanecen fuera de `main` — en una rama o
+PR abierto — hasta estar listos para publicar.
+
+---
+
 ## RSS
 
 El build genera un feed RSS 2.0 por idioma, sin dependencias extra (bash + pandoc + python3):

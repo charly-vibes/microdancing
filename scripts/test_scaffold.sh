@@ -154,4 +154,16 @@ header="$(frontmatter "$POST_FILE")"
 grep -qx 'series: serie-resonant-coding' <<< "$header" || fail "falta series: serie-resonant-coding"
 grep -qx 'series_order: 2' <<< "$header" || fail "falta series_order: 2"
 
+# --- 8. Sin recetas muertas: el flujo de borradores no vive en el justfile --
+# Decisión x6n.6 (opción 2): no hay directorio drafts/ ni receta de publicación;
+# los borradores se escriben directo en content/posts/<lang>/ (rama o PR).
+if just --list 2>/dev/null | sed 's/^[[:space:]]*//' \
+    | grep -Eq '^(publish|drafts)([[:space:]]|$)'; then
+    fail "el justfile todavía tiene las recetas publish/drafts"
+fi
+grep -q "drafts/" justfile \
+    && fail "el justfile todavía referencia drafts/"
+grep -q "^## Borradores" README.md \
+    || fail "el README no documenta el flujo de borradores"
+
 echo "Scaffold OK"

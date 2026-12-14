@@ -134,6 +134,7 @@ post_summary() {
 # --- Series ---------------------------------------------------------------
 # Estado del idioma que se está construyendo; lo llena series_prepare.
 declare -A SERIES_N=() SERIES_M=() SERIES_TITLE=() SERIES_PREV=() SERIES_NEXT=()
+declare -A SERIES_SLUGS=() SERIES_IDS=()
 SERIES_LABEL=""
 
 # Título visible de una serie: clave series-<id> del metadata o el id capitalizado.
@@ -171,6 +172,49 @@ series_link_html() {
         "$slug" "$rel" "$(html_escape "$(series_neighbor_label "$lang" "$n")")"
 }
 
+# Carga en variables globales SITE_* las claves comunes del metadata del idioma.
+load_site_vars() {
+    local lang="$1" meta="${TEMPLATE_DIR}/metadata-${lang}.yaml"
+    SITE_NAV_HOME=$(yaml_get "$meta" "nav-home")
+    SITE_TITLE=$(yaml_get "$meta" "site-title")
+    SITE_DESCRIPTION=$(yaml_get "$meta" "site-description")
+    SITE_NAV_LABEL=$(yaml_get "$meta" "nav-label")
+    SITE_SKIP_LINK=$(yaml_get "$meta" "skip-link")
+    SITE_FOOTER=$(yaml_get "$meta" "footer")
+    [ -n "$SITE_NAV_HOME" ] || SITE_NAV_HOME="Home"
+    [ -n "$SITE_TITLE" ] || SITE_TITLE="microdancing"
+    [ -n "$SITE_DESCRIPTION" ] || SITE_DESCRIPTION="microdancing"
+    [ -n "$SITE_NAV_LABEL" ] || SITE_NAV_LABEL="Main"
+    [ -n "$SITE_SKIP_LINK" ] || SITE_SKIP_LINK="Skip to main content"
+}
+
+# Tarjeta de post en formato índice (la imprime por stdout): sólo el título es
+# enlace. $4 = título de serie para la etiqueta series-tag (sólo en el índice;
+# la página de serie lista sus propias partes y no la necesita).
+post_card_html() {
+    local post="$1" slug="$2" href="$3" series_tag="${4:-}"
+    local title date summary
+    title=$(yaml_get "$post" "title")
+    if [ -z "$title" ]; then
+        title=$(grep -m1 '^# ' "$post" | sed 's/^# //' || true)
+    fi
+    [ -n "$title" ] || title="$slug"
+    date=$(yaml_get "$post" "date")
+    summary=$(post_summary "$post" 30 "$title")
+    [ -n "$summary" ] || summary="$title"
+    title=$(html_escape "$title")
+    summary=$(html_escape "$summary")
+
+    printf '<li class="post-card">'
+    printf '<h2><a href="%s">%s</a></h2>' "$href" "$title"
+    [ -n "$date" ] && printf '<p class="date"><time datetime="%s">%s</time></p>' "$date" "$date"
+    if [ -n "$series_tag" ]; then
+        printf '<p class="series-tag">%s</p>' "$(html_escape "$series_tag")"
+    fi
+    [ -n "$summary" ] && printf '<p class="summary">%s</p>' "$summary"
+    printf '</li>\n'
+}
+
 # Agrupa y valida las series de un idioma, y deja listo el bloque "Parte N de M"
 # de cada post: conteo, título y vecinos se calculan POR IDIOMA, así una parte
 # publicada sólo en español no genera enlaces rotos ni "Parte 2 de 1" en inglés.
@@ -180,6 +224,7 @@ series_prepare() {
     local content_lang_dir="${CONTENT_DIR}/${lang}"
 
     SERIES_N=() SERIES_M=() SERIES_TITLE=() SERIES_PREV=() SERIES_NEXT=()
+    SERIES_SLUGS=() SERIES_IDS=()
     SERIES_LABEL=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "series-label")
     [ -n "$SERIES_LABEL" ] || SERIES_LABEL="Series"
     [ -d "$content_lang_dir" ] || return 0
@@ -296,6 +341,7 @@ series_prepare() {
 
         local title
         title=$(series_title "$lang" "$id")
+        SERIES_SLUGS["${lang}|${id}"]="${slugs[*]}"
         local n
         idx=0
         for row in "${sorted[@]}"; do
@@ -313,6 +359,8 @@ series_prepare() {
             idx=$((idx + 1))
         done
     done
+    # Ids de las series de este idioma, para el generador de páginas de serie.
+    SERIES_IDS["${lang}"]="${ids[*]:-}"
 }
 
 build_post() {
@@ -387,54 +435,15 @@ build_index() {
         filename="$(basename "$post" .md)"
         filename="${filename#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}"
 
-        local title
-        title=$(yaml_get "$post" "title")
-        if [ -z "$title" ]; then
-            title=$(grep -m1 '^# ' "$post" | sed 's/^# //' || true)
-        fi
-        if [ -z "$title" ]; then
-            title="$filename"
-        fi
-
-        local date
-        date=$(yaml_get "$post" "date")
-
-        local summary
-        summary=$(post_summary "$post" 30 "$title")
-        [ -n "$summary" ] || summary="$title"
-
-        title=$(html_escape "$title")
-        summary=$(html_escape "$summary")
-
-        # Solo el título es el enlace: el resto de la tarjeta es contexto.
-        posts_html+="<li class=\"post-card\">"
-        posts_html+="<h2><a href=\"posts/${filename}.html\">${title}</a></h2>"
-        [ -n "$date" ] && posts_html+="<p class=\"date\"><time datetime=\"${date}\">${date}</time></p>"
         # Etiqueta de serie en texto plano (sin enlace): el título visible sale
         # de series_prepare, igual que el nav del post, para que no diverjan.
         local skey="${lang}|${filename}"
-        local stitle="${SERIES_TITLE[$skey]:-}"
-        if [ -n "$stitle" ]; then
-            posts_html+="<p class=\"series-tag\">$(html_escape "$stitle")</p>"
-        fi
-        [ -n "$summary" ] && posts_html+="<p class=\"summary\">${summary}</p>"
-        posts_html+="</li>
-"
+        posts_html+="$(post_card_html "$post" "$filename" "posts/${filename}.html" "${SERIES_TITLE[$skey]:-}")"$'\n'
     done
 
-    # Load nav labels from metadata
-    local nav_home site_title site_description nav_label skip_link footer
-    nav_home=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "nav-home")
-    site_title=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "site-title")
-    site_description=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "site-description")
-    nav_label=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "nav-label")
-    skip_link=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "skip-link")
-    footer=$(yaml_get "${TEMPLATE_DIR}/metadata-${lang}.yaml" "footer")
-    [ -n "$nav_home" ] || nav_home="Home"
-    [ -n "$site_title" ] || site_title="microdancing"
-    [ -n "$site_description" ] || site_description="microdancing"
-    [ -n "$nav_label" ] || nav_label="Main"
-    [ -n "$skip_link" ] || skip_link="Skip to main content"
+    load_site_vars "$lang"
+    local nav_home="${SITE_NAV_HOME}" site_title="${SITE_TITLE}" site_description="${SITE_DESCRIPTION}"
+    local nav_label="${SITE_NAV_LABEL}" skip_link="${SITE_SKIP_LINK}" footer="${SITE_FOOTER}"
 
     local cur_es="" cur_en=""
     [ "$lang" = "es" ] && cur_es=' aria-current="page"'
@@ -446,7 +455,11 @@ build_index() {
         "lang=${lang}" \
         "nav-home=${nav_home}" \
         "site-title=${site_title}" \
-        "site-description=$(html_attr_escape "$site_description")" \
+        "page-title=${site_title}" \
+        "page-description=$(html_attr_escape "$site_description")" \
+        "page-h1=${site_title}" \
+        "page-h1-class= class=\"visually-hidden\"" \
+        "asset-prefix=../" \
         "nav-label=$(html_attr_escape "$nav_label")" \
         "skip-link=$(html_attr_escape "$skip_link")" \
         "footer=$(html_attr_escape "$footer")" \
@@ -456,6 +469,76 @@ build_index() {
         > "${OUTPUT_DIR}/${lang}/index.html"
 
     echo "Built: ${OUTPUT_DIR}/${lang}/index.html"
+}
+
+# Genera public/<lang>/series/<id>.html: la lista de partes de una serie en
+# un idioma, con el formato de tarjeta del índice. Reutiliza index.html con
+# page-h1 visible (el nombre de la serie) y rutas para su profundidad.
+build_series_page() {
+    local lang="$1" id="$2"
+    local skey="${lang}|${id}"
+    local stitle
+    stitle=$(series_title "$lang" "$id")
+
+    local -a slugs
+    read -r -a slugs <<< "${SERIES_SLUGS[$skey]:-}"
+    [ "${#slugs[@]}" -gt 0 ] || return 0
+
+    local content_lang_dir="${CONTENT_DIR}/${lang}"
+    local posts_html=""
+    local parts_desc=""
+    local idx
+    for ((idx=0; idx<${#slugs[@]}; idx++)); do
+        local slug="${slugs[$idx]}"
+        local -a matches
+        matches=("${content_lang_dir}/"[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-"${slug}".md)
+        local post="${matches[0]}"
+        [ -f "$post" ] || continue
+
+        # Mismo formato de tarjeta que el índice (sin etiqueta de serie: acá
+        # se lista la propia serie). $() recorta el newline final: se agrega.
+        posts_html+="$(post_card_html "$post" "$slug" "../posts/${slug}.html")"$'\n'
+
+        # Descripción: "<serie> — Parte 1 de 2, Parte 2 de 2" (labels i18n).
+        parts_desc+="${parts_desc:+, }$(series_part_label "$lang" "$((idx + 1))" "${#slugs[@]}")"
+    done
+
+    load_site_vars "$lang"
+    local nav_home="${SITE_NAV_HOME}" site_title="${SITE_TITLE}"
+    local nav_label="${SITE_NAV_LABEL}" skip_link="${SITE_SKIP_LINK}" footer="${SITE_FOOTER}"
+    local cur_es="" cur_en=""
+    [ "$lang" = "es" ] && cur_es=' aria-current="page"'
+    [ "$lang" = "en" ] && cur_en=' aria-current="page"'
+
+    mkdir -p "${OUTPUT_DIR}/${lang}/series"
+    render_template "${TEMPLATE_DIR}/index.html" \
+        "posts=${posts_html}" \
+        "lang=${lang}" \
+        "nav-home=${nav_home}" \
+        "site-title=${site_title}" \
+        "page-title=${stitle} — ${site_title}" \
+        "page-description=$(html_attr_escape "${stitle} — ${parts_desc}")" \
+        "page-h1=$(html_escape "$stitle")" \
+        "page-h1-class=" \
+        "asset-prefix=../../" \
+        "nav-label=$(html_attr_escape "$nav_label")" \
+        "skip-link=$(html_attr_escape "$skip_link")" \
+        "footer=$(html_attr_escape "$footer")" \
+        "cur-es=${cur_es}" \
+        "cur-en=${cur_en}" \
+        "base-path=${BASE_PATH}" \
+        > "${OUTPUT_DIR}/${lang}/series/${id}.html"
+
+    echo "Built: ${OUTPUT_DIR}/${lang}/series/${id}.html"
+}
+
+# Página de serie para cada serie con posts en el idioma.
+build_series_pages() {
+    local lang="$1"
+    local id
+    for id in ${SERIES_IDS["${lang}"]:-}; do
+        build_series_page "$lang" "$id"
+    done
 }
 
 # Genera el feed RSS de un idioma.
@@ -587,6 +670,7 @@ build_all() {
         done
 
         build_index "$lang"
+        build_series_pages "$lang"
     done
 
     for lang in "${LANGUAGES[@]}"; do

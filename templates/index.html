@@ -3,10 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{{site-description}}">
-    <title>{{site-title}}</title>
-    <link rel="stylesheet" href="../assets/style.css">
-    <link rel="icon" href="../assets/favicon.ico">
+    <meta name="description" content="{{page-description}}">
+    <title>{{page-title}}</title>
+    <link rel="stylesheet" href="{{asset-prefix}}assets/style.css">
+    <link rel="icon" href="{{asset-prefix}}assets/favicon.ico">
     <link rel="alternate" type="application/rss+xml" title="{{lang}}" href="{{base-path}}/{{lang}}/rss.xml">
 </head>
 <body>
@@ -25,7 +25,7 @@
             </nav>
         </header>
         <main id="main" tabindex="-1">
-            <h1 class="visually-hidden">{{site-title}}</h1>
+            <h1{{page-h1-class}}>{{page-h1}}</h1>
             <ul class="posts">
                 {{posts}}
             </ul>

@@ -19,6 +19,7 @@ series_order: 1              # entero >= 1; obligatorio cuando la serie tiene 2+
 - Cada post muestra el bloque **"Parte N de M"** con enlaces a las partes vecinas, contadas **por idioma** (una serie publicada sólo en es muestra "Parte 1 de 1" en en).
 - La numeración es **posicional** (orden de lectura), no el `series_order` crudo: los órdenes 1 y 3 se muestran como "Parte 1 de 2" y "Parte 2 de 2" — nunca "Parte 3 de 2". `series_order` sólo define el orden; no necesita ser contiguo.
 - La tarjeta del índice muestra el nombre de la serie como texto plano (sin enlace: la única tarjeta con enlace sigue siendo el título).
+- Cada serie tiene una **página por idioma** en `public/<lang>/series/<id>.html`: lista las partes en orden con el formato de tarjeta del índice, `<h1>` visible con el nombre de la serie y rutas relativas a su profundidad (`../../assets/`, `../posts/<slug>.html`).
 
 El build **falla con mensaje explícito** (nombrando archivo y serie) si: el id no es kebab-case válido, falta `series_order` en una serie de 2+ partes, hay órdenes duplicados (1 y 01 cuentan como el mismo), o el orden no es un entero ≥ 1.
 

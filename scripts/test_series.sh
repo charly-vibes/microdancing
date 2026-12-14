@@ -301,4 +301,75 @@ assert standalone, "no se encontró la tarjeta de standalone"
 assert 'series-tag' not in standalone[0], "la tarjeta sin serie lleva etiqueta"
 PY
 
+# --- 13. Página de serie por idioma: public/<lang>/series/<id>.html --------
+# series_page_checks <dir> <lang> <id> <titulo> <slug1> <slug2...>
+series_page_checks() {
+    local dir="$1" lang="$2" id="$3" titulo="$4"
+    shift 4
+    local file="${dir}/public/${lang}/series/${id}.html"
+    [ -f "$file" ] || fail "falta ${lang}/series/${id}.html"
+    local html
+    html="$(cat "$file")"
+    # Un solo <h1>, visible (sin visually-hidden), con el nombre de la serie.
+    [ "$(grep -c '<h1' <<< "$html")" = "1" ] || fail "${lang}/series/${id}: se esperaba 1 <h1>"
+    grep -q '<h1 class="visually-hidden"' <<< "$html" \
+        && fail "${lang}/series/${id}: el h1 de la serie debe ser visible"
+    grep -q "<h1>${titulo}</h1>" <<< "$html" \
+        || fail "${lang}/series/${id}: el h1 no es el nombre de la serie"
+    # A11y heredada del template + metadescripción con contenido.
+    grep -q '<nav aria-label=' <<< "$html" || fail "${lang}/series/${id}: nav sin aria-label"
+    grep -q 'class="skip-link" href="#main"' <<< "$html" \
+        || fail "${lang}/series/${id}: falta el skip link"
+    grep -Eq '<meta name="description" content=".{10,}"' <<< "$html" \
+        || fail "${lang}/series/${id}: metadescripción vacía o corta"
+    # Profundidad /lang/series/: assets con ../../
+    grep -q 'href="../../assets/style.css"' <<< "$html" \
+        || fail "${lang}/series/${id}: el css no usa ../../assets/style.css"
+    # <title> con el nombre de la serie.
+    grep -q "<title>${titulo}" <<< "$html" \
+        || fail "${lang}/series/${id}: el <title> no menciona la serie"
+    # Una tarjeta por parte, en orden, formato del índice, enlace ../posts/.
+    local -a cards
+    mapfile -t cards < <(grep -o '<li class="post-card">.*</li>' <<< "$html" | tr '\n' '\034' \
+        | sed 's/\034$/\n/' | tr '\034' '\n')
+    [ "${#cards[@]}" = "$#" ] \
+        || fail "${lang}/series/${id}: se esperaban $# tarjetas y hay ${#cards[@]}"
+    local i=1
+    for slug in "$@"; do
+        local card="${cards[$((i - 1))]}" href
+        href="../posts/${slug}.html"
+        grep -q "href=\"${href}\"" <<< "$card" \
+            || fail "${lang}/series/${id}: la tarjeta $i no enlaza ${href}: ${card:0:120}"
+        [ "$(grep -c '<a' <<< "$card")" = "1" ] \
+            || fail "${lang}/series/${id}: la tarjeta $i tiene más de un enlace"
+        grep -q '<time datetime="20' <<< "$card" \
+            || fail "${lang}/series/${id}: la tarjeta $i no usa <time datetime>"
+        grep -q 'class="summary"' <<< "$card" \
+            || fail "${lang}/series/${id}: la tarjeta $i no tiene extracto"
+        i=$((i + 1))
+    done
+    # El orden de los enlaces en el HTML respeta series_order.
+    local first="$(grep -o '../posts/[a-z0-9-]*\.html' <<< "$html" | head -1)"
+    [ "$first" = "../posts/$1.html" ] \
+        || fail "${lang}/series/${id}: la primera parte no es $1 (es ${first})"
+}
+
+series_page_checks "$D1" es demo-serie "Demo Serie" parte-uno parte-dos
+series_page_checks "$D2" en solo-serie "Solo Serie" only-part
+series_page_checks "$D3" es compartida "Compartida" primera segunda
+series_page_checks "$D3" en compartida "Compartida" lone
+series_page_checks "$D12" es parcial "Parcial" solo-dos
+# Un post sin serie no genera página de serie.
+[ ! -f "${D2}/public/en/series/standalone.html" ] \
+    || fail "un post sin serie no debe tener página de serie"
+# Pass-to-pass: el índice sigue byte-idéntico en su estructura (h1 oculto con
+# el site-title, css con ../assets, <title> con site-title).
+idx1="${D1}/public/es/index.html"
+grep -q '<h1 class="visually-hidden">microdancing</h1>' "$idx1" \
+    || fail "el índice cambió su h1 oculto al agregar páginas de serie"
+grep -q 'href="../assets/style.css"' "$idx1" \
+    || fail "el índice cambió la ruta del css"
+grep -q '<title>microdancing</title>' "$idx1" \
+    || fail "el índice cambió su <title>"
+
 echo "Series OK"

@@ -4,10 +4,21 @@
 
 Home of the Resonant Coding manifesto — a philosophy for working with AI in software development that emphasizes understanding over prompting, and design decisions over vibe.
 
-## Key Posts
+## Series
 
-- [Resonant Coding (es)](https://charly-vibes.github.io/microdancing/es/posts/resonant-coding.html): The manifesto
-- [Resonant Coding — Practical Guide (es)](https://charly-vibes.github.io/microdancing/es/posts/resonant-coding-guia.html): How to apply it
+### Resonant Coding
+
+A philosophy for working with AI in software development that emphasizes understanding over prompting, and design decisions over vibe. Two parts:
+
+Spanish:
+
+- [Resonant Coding (es)](https://charly-vibes.github.io/microdancing/es/posts/resonant-coding.html): Parte 1 de 2 — The manifesto
+- [Resonant Coding — Practical Guide (es)](https://charly-vibes.github.io/microdancing/es/posts/resonant-coding-guia.html): Parte 2 de 2 — How to apply it
+
+English:
+
+- [Resonant Coding (en)](https://charly-vibes.github.io/microdancing/en/posts/resonant-coding.html): Part 1 of 2 — The manifesto
+- [Resonant Coding — Practical Guide (en)](https://charly-vibes.github.io/microdancing/en/posts/resonant-coding-guide.html): Part 2 of 2 — How to apply it
 
 ## Structure
 

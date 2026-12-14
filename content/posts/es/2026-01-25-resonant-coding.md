@@ -2,6 +2,8 @@
 title: "Resonant Coding: o cómo dejé de preocuparme y aprendí a amar el caos"
 date: 2026-01-25
 lang: es
+series: resonant-coding
+series_order: 1
 translations:
   en: /en/posts/resonant-coding.html
 ---

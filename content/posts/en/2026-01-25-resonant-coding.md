@@ -2,6 +2,8 @@
 title: "Resonant Coding: or How I Learned to Stop Worrying and Love the Chaos"
 date: 2026-01-25
 lang: en
+series: resonant-coding
+series_order: 1
 translations:
   es: /es/posts/resonant-coding.html
 ---

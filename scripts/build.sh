@@ -403,17 +403,20 @@ build_index() {
         summary=$(post_summary "$post" 30 "$title")
         [ -n "$summary" ] || summary="$title"
 
-        title="${title//&/\&amp;}"
-        title="${title//</\&lt;}"
-        title="${title//>/\&gt;}"
-        summary="${summary//&/\&amp;}"
-        summary="${summary//</\&lt;}"
-        summary="${summary//>/\&gt;}"
+        title=$(html_escape "$title")
+        summary=$(html_escape "$summary")
 
         # Solo el título es el enlace: el resto de la tarjeta es contexto.
         posts_html+="<li class=\"post-card\">"
         posts_html+="<h2><a href=\"posts/${filename}.html\">${title}</a></h2>"
         [ -n "$date" ] && posts_html+="<p class=\"date\"><time datetime=\"${date}\">${date}</time></p>"
+        # Etiqueta de serie en texto plano (sin enlace): el título visible sale
+        # de series_prepare, igual que el nav del post, para que no diverjan.
+        local skey="${lang}|${filename}"
+        local stitle="${SERIES_TITLE[$skey]:-}"
+        if [ -n "$stitle" ]; then
+            posts_html+="<p class=\"series-tag\">$(html_escape "$stitle")</p>"
+        fi
         [ -n "$summary" ] && posts_html+="<p class=\"summary\">${summary}</p>"
         posts_html+="</li>
 "

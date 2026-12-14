@@ -4,6 +4,28 @@
 
 Blog
 
+## Series
+
+Los posts que comparten un tema se agrupan en **series** con dos claves de frontmatter:
+
+```markdown
+---
+series: resonant-coding      # id kebab-case ^[a-z0-9]+(-[a-z0-9]+)*$, compartido entre es/en
+series_order: 1              # entero >= 1; obligatorio cuando la serie tiene 2+ partes
+---
+```
+
+- El título visible sale de la clave `series-<id>` en `templates/metadata-{es,en}.yaml`; si no existe, se deriva del id capitalizado (`resonant-coding` → `Resonant Coding`).
+- Cada post muestra el bloque **"Parte N de M"** con enlaces a las partes vecinas, contadas **por idioma** (una serie publicada sólo en es muestra "Parte 1 de 1" en en).
+- La numeración es **posicional** (orden de lectura), no el `series_order` crudo: los órdenes 1 y 3 se muestran como "Parte 1 de 2" y "Parte 2 de 2" — nunca "Parte 3 de 2". `series_order` sólo define el orden; no necesita ser contiguo.
+- La tarjeta del índice muestra el nombre de la serie como texto plano (sin enlace: la única tarjeta con enlace sigue siendo el título).
+
+El build **falla con mensaje explícito** (nombrando archivo y serie) si: el id no es kebab-case válido, falta `series_order` en una serie de 2+ partes, hay órdenes duplicados (1 y 01 cuentan como el mismo), o el orden no es un entero ≥ 1.
+
+Verificación: `just test-series` (incluido en `just ci`), 12 secciones sobre builds aislados en directorio temporal.
+
+---
+
 ## RSS
 
 El build genera un feed RSS 2.0 por idioma, sin dependencias extra (bash + pandoc + python3):

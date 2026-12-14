@@ -2,6 +2,8 @@
 title: "Resonant Coding: Practical Guide"
 date: 2026-01-25
 lang: en
+series: resonant-coding
+series_order: 2
 translations:
   es: /es/posts/resonant-coding-guia.html
 ---

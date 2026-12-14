@@ -256,4 +256,49 @@ expect_nav "$D8" es p-uno "Serie de posts" "Parte 1 de 2" "../posts/p-dos.html"
 [ "$(grep -c 'class="series-nav"' "${D8}/public/es/posts/p-uno.html")" = "1" ] \
     || fail "el bloque de serie apareció más de una vez"
 
+# --- 12. La tarjeta del índice muestra el nombre de la serie (texto plano) --
+# card_info <html>: imprime por tarjeta: enlaces, <h2>, series-tag (o NONE).
+card_info() {
+    python3 - "$1" <<'PY'
+import re, sys
+
+html = open(sys.argv[1], encoding="utf-8").read()
+for card in re.findall(r'<li class="post-card">.*?</li>', html, re.S):
+    links = re.findall(r'<a\b[^>]*>', card)
+    h2 = re.search(r'<h2>(.*?)</h2>', card, re.S)
+    tag = re.search(r'<p class="series-tag">(.*?)</p>', card, re.S)
+    print(len(links))
+    print((h2.group(1) if h2 else "NO_H2").strip())
+    print(tag.group(1).strip() if tag else "NONE")
+PY
+}
+
+idx_html="${D1}/public/es/index.html"
+got="$(card_info "$idx_html")"
+# Dos tarjetas (parte-uno y parte-dos), cada una con su etiqueta de serie.
+[ "$(grep -c 'Demo Serie' <<< "$got")" = "2" ] \
+    || fail "el índice de es no muestra la serie en las 2 tarjetas: $got"
+# La etiqueta es texto plano: el contenido interno es exactamente el título.
+grep -Fxq 'Demo Serie' <<< "$got" \
+    || fail "la etiqueta de serie en la tarjeta no es el texto plano 'Demo Serie': $got"
+# Cada tarjeta sigue con exactamente 1 enlace (el título).
+nlinks="$(sed -n '1~3p' <<< "$got" | sort -u)"
+[ "$nlinks" = "1" ] || fail "las tarjetas con serie deben tener 1 enlace, hay: $nlinks"
+
+# Idioma en: la serie de D3 vive sólo en es; la tarjeta de en/lone (serie de
+# una parte) muestra su etiqueta derivada y la tarjeta de standalone (sin
+# serie) no lleva etiqueta.
+idx_en="${D3}/public/en/index.html"
+grep -q '<p class="series-tag">Compartida</p>' "$idx_en" \
+    || fail "el índice de en no muestra la etiqueta derivada de la serie: $(card_info "$idx_en")"
+python3 - "${D2}/public/en/index.html" <<'PY' || fail "la tarjeta de un post sin serie no debe llevar etiqueta"
+import re, sys
+
+html = open(sys.argv[1], encoding="utf-8").read()
+cards = re.findall(r'<li class="post-card">.*?</li>', html, re.S)
+standalone = [c for c in cards if '>Standalone</a>' in c]
+assert standalone, "no se encontró la tarjeta de standalone"
+assert 'series-tag' not in standalone[0], "la tarjeta sin serie lleva etiqueta"
+PY
+
 echo "Series OK"

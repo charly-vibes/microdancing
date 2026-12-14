@@ -255,6 +255,13 @@ article blockquote {
     margin-bottom: 0;
 }
 
+.post-card .series-tag {
+    font-size: 0.85rem;
+    /* El -0.75rem sube la etiqueta junto a la fecha (margin-bottom: 1rem de
+       .post-card .date); si cambia ese margen, ajustar este. */
+    margin: -0.75rem 0 0.25rem;
+}
+
 footer {
     margin-top: 4rem;
     padding-top: 2rem;
